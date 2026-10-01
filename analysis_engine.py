@@ -207,6 +207,38 @@ class KaiserTradeEngine:
         self.df['Range'] = self.df['High'] - self.df['Low']
         self.df['Pct_Change'] = self.df['Close'].pct_change() * 100
 
+        # 🌟 任務 1.10: 20日成交量加權平均成本 (MVWAP_20)
+        vol_price = self.df['Close'] * self.df['Volume']
+        self.df['MVWAP_20'] = (vol_price.rolling(window=20, min_periods=1).sum() / self.df['Volume'].rolling(window=20, min_periods=1).sum().replace(0, 1)).round(2)
+
+        # 🌟 任務 1.11: 60日天量套牢錨定均價 (Peak_AVWAP) 與籌碼賣壓消化狀態
+        peak_avwaps = []
+        supply_statuses = []
+        for idx in range(len(self.df)):
+            lookback = min(idx + 1, 60)
+            sub = self.df.iloc[max(0, idx - lookback + 1) : idx + 1]
+            if len(sub) > 0 and sub['Volume'].sum() > 0:
+                p_idx = sub['High'].idxmax()
+                from_peak = sub.loc[p_idx:]
+                if from_peak['Volume'].sum() > 0:
+                    p_avwap = (from_peak['Close'] * from_peak['Volume']).sum() / from_peak['Volume'].sum()
+                else:
+                    p_avwap = sub['Close'].iloc[-1]
+            else:
+                p_avwap = self.df['Close'].iloc[idx]
+            peak_avwaps.append(round(p_avwap, 2))
+            
+            curr_c = self.df['Close'].iloc[idx]
+            if curr_c >= p_avwap:
+                status = "✅ 籌碼換手完畢 (突破套牢均價)"
+            else:
+                diff = (p_avwap - curr_c) / curr_c * 100
+                status = f"⚠️ 面臨套牢反壓 (距套牢線{diff:.1f}%)"
+            supply_statuses.append(status)
+
+        self.df['Peak_AVWAP'] = peak_avwaps
+        self.df['Supply_Status'] = supply_statuses
+
     def _prepare_weekly_indicators(self):
         """合成週K線數據並計算週線趨勢"""
         try:

@@ -14,7 +14,7 @@ from scan_orchestrator import TaiwanStockDataFetcher
 # ==========================================
 # 1. 系統設定與存檔設定
 # ==========================================
-st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v9.0 旗艦版)", layout="wide")
+st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v9.1 旗艦版)", layout="wide")
 
 CONFIG_FILE = "user_settings.json"
 CACHE_FILES = {
@@ -156,6 +156,33 @@ div[data-testid="stExpander"] summary p {
 }
 div[data-testid="stExpander"] * {
     color: #FFFFFF !important;
+}
+
+/* 🌟 側邊欄專屬 Expander 緊湊精緻化：縮小字級與內距，縮短側邊欄高度以利操作 */
+section[data-testid="stSidebar"] div[data-testid="stExpander"],
+section[data-testid="stSidebar"] div[data-testid="stExpander"] details {
+    border: 1.2px solid #334155 !important;
+    border-radius: 6px !important;
+    margin-bottom: 8px !important;
+}
+section[data-testid="stSidebar"] div[data-testid="stExpander"] summary {
+    background-color: #1e293b !important;
+    color: #FB923C !important;
+    font-size: 0.86rem !important;
+    font-weight: 600 !important;
+    padding: 6px 10px !important;
+    border-radius: 5px !important;
+}
+section[data-testid="stSidebar"] div[data-testid="stExpander"] summary p {
+    color: #FB923C !important;
+    font-size: 0.86rem !important;
+    font-weight: 600 !important;
+    margin: 0 !important;
+    line-height: 1.3 !important;
+}
+section[data-testid="stSidebar"] div[data-testid="stExpander"] div[data-testid="stMarkdownContainer"] {
+    font-size: 0.82rem !important;
+    line-height: 1.45 !important;
 }
 
 /* 3. 強制表格與數據框底色與文字 */
@@ -458,7 +485,7 @@ st.markdown("""
         <span style="font-size: 2.6rem; filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.4));">📡</span>
         <div>
             <h1 style="color: #F8FAFC; font-size: 2.25rem; font-weight: 900; margin: 0; padding: 0; line-height: 1.2; letter-spacing: 0.5px;">
-                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v9.0 旗艦版</span>
+                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v9.1 旗艦版</span>
             </h1>
             <div style="color: #94A3B8; font-size: 1.02rem; font-weight: 600; margin-top: 4px;">
                 全市場多空掃描雷達 ｜ 全週期主升浪戰情室 ｜ 被動資金生態矩陣
@@ -474,7 +501,7 @@ st.markdown("""
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #F59E0B; padding: 14px 18px; border-radius: 8px; margin: 8px 0 14px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.25rem; font-weight: 800; color: #FBBF24; display: flex; align-items: center; gap: 8px;">
-        <span>🚀 Kaiser 量化交易系統 v9.0 旗艦版 (2026-09-24 最新升級)</span>
+        <span>🚀 Kaiser 量化交易系統 v9.1 旗艦版 (2026-09-29 最新升級：MVWAP 與天量套牢賣壓線實裝)</span>
     </div>
     <div style="font-size: 0.95rem; color: #E2E8F0; margin-top: 8px; line-height: 1.6;">
         <b style="color: #FDE68A;">【四大核心精華說明】</b><br>
@@ -504,17 +531,20 @@ def sync_watch_list_to_file():
 
 with st.sidebar:
     st.markdown("""
-    <div style="background: linear-gradient(135deg, #2E1065 0%, #0F172A 100%); border: 1.8px solid #A855F7; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; text-align: center; box-shadow: 0 0 16px rgba(168, 85, 247, 0.35);">
-        <div style="font-size: 0.8rem; color: #C084FC; font-weight: 800; letter-spacing: 1px;">QUANTITATIVE RADAR</div>
-        <div style="font-size: 1.25rem; color: #F59E0B; font-weight: 900; margin: 3px 0; text-shadow: 0 0 8px rgba(245, 158, 11, 0.4);">⚡ Kaiser v9.0 旗艦版</div>
-        <div style="font-size: 0.78rem; color: #E2E8F0; opacity: 0.95;">2026-09-24 全市場實戰定版</div>
+    <div style="background: linear-gradient(135deg, #2E1065 0%, #0F172A 100%); border: 1.5px solid #A855F7; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; text-align: center; box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);">
+        <div style="font-size: 0.75rem; color: #C084FC; font-weight: 800; letter-spacing: 0.8px;">QUANTITATIVE RADAR</div>
+        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">⚡ Kaiser v9.1 旗艦版</div>
+        <div style="font-size: 0.75rem; color: #94A3B8;">2026-09-29 全市場實戰定版</div>
     </div>
     """, unsafe_allow_html=True)
-    with st.expander("📋 點擊檢視 v9.0 系統升級詳細規範", expanded=False):
+    with st.expander("📋 v9.1 升級詳細規範 (MVWAP/套牢線)", expanded=False):
         st.markdown("""
-        **【v9.0 Kaiser 旗艦版 核心重大升級摘要】**
+        **【v9.1 Kaiser 旗艦版 核心重大升級摘要 (2026-09-29)】**
+        * 🌊 **20日 MVWAP 真實資金加權成本線**：以成交量為加權計算過去 20 日全市場真實平均成本，解決傳統 20MA 被量縮偷拉虛假扭曲之盲區。
+        * 🎯 **60日天量套牢 AVWAP 與換手狀態辨識**：自動錨定近 60 天最高價出貨峰，計算上方全體套牢平均成本線，自動標註「✅ 籌碼換手完畢 (突破套牢均價)」或「⚠️ 面臨套牢反壓 (距套牢線 X%)」。
+        * 📊 **CSV 輸出自動新增三大新欄位**：包含 `20日MVWAP`、`60日套牢AVWAP` 與 `籌碼套牢狀態`，無縫對接盤後數據分析。
         * 🏛️ **主流被動 ETF 矩陣與資金標籤**：完整納入台灣50 (0050)、中型100 (0051)、高股息 (0056/00878/00919/00929) 與科技型 ETF 重倉成分股矩陣，自動標註被動資金屬性並賦予 +10~+15 分穩定買盤溢價。
-        * 🌊 **產業族群與板塊資金流共振引擎**：即時探測族群內部同步轉強動能，同族群雙雄（如聯強與大聯大）同步發動時啟動族群保護傘，享 +20 分共振加權。
+        * 🌊 **產業族群與板塊資金流共振引擎**：即時探測族群內部同步轉強動能，同族群雙雄同步發動時啟動族群保護傘，享 +20 分共振加權。
         * ⚖️ **大盤多空風格雷達 (加權 TSE vs 櫃買 TPEx)**：即時探測指數強弱差，動態調配權值股（Tier 1）與中小型股（Tier 2）之動能權重。
         * 🛡️ **黑K吞噬實體強度校準**：嚴格限定實體跌幅 >= 1.5% 且帶量破線始判定為出貨賣訊 (-60分)，過濾微型陰線假吞噬 (-15分，不誤殺)。
         * 🚀 **主升段多頭排列延續**：四線多頭排列 (5>10>20>60MA) 且沿 5MA 強勢股賦予 85~95 分高分續抱，不輕易被微型整理洗出場。
@@ -741,7 +771,7 @@ if analyze_btn or resume_btn:
         start_date_str = (datetime.now(tz_taipei) - timedelta(days=400)).strftime('%Y-%m-%d')
         fetcher = TaiwanStockDataFetcher(enable_institutional=enable_inst)
         if not enable_inst:
-            st.info("⚡ **【純技術面極速模式運行中】**：已依設定略過三大法人籌碼連線，專注 Kaiser v9.0 K 線型態與均線多空共振，全市場掃描極速進行！")
+            st.info("⚡ **【純技術面極速模式運行中】**：已依設定略過三大法人籌碼連線，專注 Kaiser v9.1 K 線型態與均線多空共振，全市場掃描極速進行！")
         elif fetcher.twse_blocked:
             st.warning("☁️ **【境外雲端主機自動保護已觸發】**：系統偵測到當前伺服器 IP 受台灣證交所防火牆限制 (403 境外阻擋)，已自動啟動「極速熔斷防護」，略過法人連線以確保全市場掃描順暢完成不休眠！")
         else:
@@ -832,7 +862,10 @@ if analyze_btn or resume_btn:
                         '季線(MA60)': latest['MA60'],
                         '季線之上': "✅" if above_ma60 else "❌",
                         '資料來源': df['Data_Source'].iloc[-1] if 'Data_Source' in df.columns else '未知',
-                        '行情日期': market_date_val
+                        '行情日期': market_date_val,
+                        '20日MVWAP': float(latest.get('MVWAP_20', latest['Close'])),
+                        '60日套牢AVWAP': float(latest.get('Peak_AVWAP', latest['Close'])),
+                        '籌碼套牢狀態': str(latest.get('Supply_Status', '-'))
                     }
             except Exception as e:
                 # 捕捉具體錯誤原因回傳
@@ -960,7 +993,7 @@ if analyze_btn or resume_btn:
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #EA580C; padding: 14px 18px; border-radius: 8px; margin: 12px 0 8px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.22rem; font-weight: 800; color: #FB923C; display: flex; align-items: center; gap: 8px;">
-        <span>📖 Kaiser 量化交易實戰戰術手冊 (v9.0 旗艦版)</span>
+        <span>📖 Kaiser 量化交易實戰戰術手冊 (v9.1 旗艦版)</span>
     </div>
     <div style="font-size: 0.95rem; color: #CBD5E1; margin-top: 4px;">
         涵蓋 <b>大底破繭、順勢強攻、多頭吞噬</b> 量化定義，<b>【軌道 A 波段推進 vs 軌道 B 敏捷快打】雙軌實戰進場掛單原則</b>，以及 <b>四大防線嚴格風控紀律</b>。（預設折疊收合，請點擊下方展開詳細研讀）
@@ -970,7 +1003,7 @@ st.markdown("""
 
 with st.expander("👉 點擊展開／收合【完整實戰戰術手冊與量化規則指南】", expanded=False):
     st.markdown('''
-        ### 🎯 一、 核心型態判讀與實戰戰術指引 (Kaiser v9.0 量化融合戰法)
+        ### 🎯 一、 核心型態判讀與實戰戰術指引 (Kaiser v9.1 量化融合戰法)
 
     ---
 
@@ -1087,12 +1120,20 @@ format_dict = {
     '外資持股率%': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '投信波段累積鎖碼張數（近 60 日推估）': fmt_lots,
     '進場策略指引': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
+    '20日MVWAP': fmt_price,
+    '60日套牢AVWAP': fmt_price,
+    '籌碼套牢狀態': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '季線(MA60)': fmt_price,
     '推薦分數': fmt_score
 }
 
-# 【修正2】定義期望的欄位顯示順序 (完整呈現進場策略指引、三大法人狀態與籌碼數據)
-desired_cols = ['名稱', '收盤價', '成交量', '最新形態', '進場策略指引', '推薦分數', '三大法人狀態', '外資買賣(張)', '投信買賣(張)', '外資持股(張)', '外資持股率%', '投信波段累積鎖碼張數（近 60 日推估）', '季線(MA60)', '季線之上', '資料來源']
+# 【修正2】定義期望的欄位顯示順序 (完整呈現進場策略指引、三大法人狀態、MVWAP/AVWAP與籌碼數據)
+desired_cols = [
+    '名稱', '收盤價', '成交量', '最新形態', '進場策略指引', '推薦分數', '三大法人狀態', 
+    '外資買賣(張)', '投信買賣(張)', '外資持股(張)', '外資持股率%', '投信波段累積鎖碼張數（近 60 日推估）',
+    '20日MVWAP', '60日套牢AVWAP', '籌碼套牢狀態',
+    '季線(MA60)', '季線之上', '資料來源'
+]
 
 current_cache = st.session_state.scan_results.get(scan_mode, None)
 

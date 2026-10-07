@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v9.0 (Kaiser-K-Trade Engine v9.0)
-權值生態矩陣、流動性分級與全週期主升浪旗艦版 (單一資料夾扁平化自包含旗艦版)
+Kaiser 量化交易系統 v9.2 旗艦版 (Kaiser-K-Trade Engine v9.2 Flagship)
+權值生態矩陣、雙維成本(MVWAP/AVWAP)與【博大條款】流動性連續性剛性濾網旗艦版
 ================================================================================
-版本：v9.0 Kaiser 旗艦版 (2026-09-24 全新重構)
+版本：v9.2 Kaiser 旗艦版 (2026-10-05 博大條款升級重構)
 負責人：Kaiser (張登凱)
-特性：全自包含、零子目錄依賴、相容 Streamlit app3.py 所有資料流與欄位
+量化架構：小K (專屬量化副手)
+特性：全自包含、零子目錄依賴、完全相容 Streamlit k_radar.py 所有資料流與欄位
 ================================================================================
 """
 
@@ -27,6 +28,22 @@ def safe_float(val, default=0.0) -> float:
     except (ValueError, TypeError):
         return float(default)
 
+
+# ==============================================================================
+# 📋 Kaiser v9.2 十二大核心演算法模組架構導覽 (Module Architecture Map)
+# 任務 1.1: 主流被動 ETF 成分股矩陣與資金標籤配置 (ETF_PASSIVE_MATRIX, get_etf_passive_tags)
+# 任務 1.2: 市值與流動性雙層分級 (Tier 1 vs Tier 2, KaiserTradeEngine.evaluate_market_tier)
+# 任務 1.3: 大盤多空風格雷達探針 (MarketStyleRadar: TSE vs TPEx)
+# 任務 1.4: 黑K吞噬實體強度校準 (KaiserTradeEngine.is_bearish_engulfing)
+# 任務 1.5: 主升段多頭排列與趨勢延續判定 (KaiserTradeEngine.evaluate_trend_continuation)
+# 任務 1.6: 產業族群與板塊資金流共振引擎 (SectorMomentumEngine)
+# 任務 1.7: 權值慢牛動態攻擊K門檻 (KaiserTradeEngine.is_attack_k)
+# 任務 1.8: 實戰進場雙軌指引 (軌道 A vs 軌道 B, KaiserTradeEngine.run_analysis)
+# 任務 1.9: 境外雲端極速熔斷防護 (TaiwanStockDataFetcher in scan_orchestrator.py)
+# 任務 1.10: 20日成交量加權平均成本 (MVWAP_20 in _prepare_indicators)
+# 任務 1.11: 60日天量套牢錨定均價 (Peak_AVWAP 與 Supply_Status)
+# 任務 1.12: 【博大條款】流動性連續性與五檔深度剛性濾網 (calculate_recommendation_score)
+# ==============================================================================
 
 # ==============================================================================
 # 任務 1.1: 主流被動 ETF 成分股矩陣與資金標籤配置
@@ -85,6 +102,45 @@ def get_etf_passive_tags(stock_code: str) -> dict:
     if tags:
         return {"etf_tag": " ".join(tags), "is_passive_target": True, "is_etf": is_etf, "etf_bonus": min(total_bonus, 20)}
     return {"etf_tag": "💡 純內資無被動", "is_passive_target": False, "is_etf": False, "etf_bonus": 0}
+
+# ==============================================================================
+# 任務 1.2: 市值與流動性雙層分級 (Tier 1 vs Tier 2)
+# ==============================================================================
+def evaluate_market_tier(stock_code: str, latest_row: dict = None) -> dict:
+    """
+    任務 1.2: 市值與流動性分級 (Tier 1 vs Tier 2)
+    判定個股或 ETF 為 Tier 1 (權值龍頭/大盤ETF) 亦或 Tier 2 (中小型先鋒/主題ETF)，
+    並提供【軌道 A：波段推進】與【軌道 B：敏捷快打】的執行指引。
+    """
+    code_str = str(stock_code).strip()
+    etf_info = get_etf_passive_tags(code_str)
+    is_passive_target = etf_info.get('is_passive_target', False)
+    etf_tag = etf_info.get('etf_tag', '💡 純內資無被動')
+    etf_bonus = etf_info.get('etf_bonus', 0)
+    
+    amt = safe_float(latest_row.get('Amount_100M', 0)) if (latest_row is not None and len(latest_row) > 0) else 0.0
+    vol = safe_float(latest_row.get('Volume', 0)) if (latest_row is not None and len(latest_row) > 0) else 0.0
+    
+    if code_str.startswith("00"):
+        # 針對 ETF 進行流動性與屬性分級
+        is_liquid_etf = bool(amt >= 3.0 or vol >= 3000000 or code_str in {"0050", "006208", "0056", "00878", "00919", "00929", "00940"})
+        market_tier = "Tier 1 (大盤/高息ETF)" if is_liquid_etf else "Tier 2 (主題/低量ETF)"
+        execution_guide = "【🚀 軌道 A：大盤指數型ETF波段】" if is_liquid_etf else "【⚠️ 觀察指標：低流動性ETF防滑價】"
+        is_tier1 = is_liquid_etf
+    else:
+        is_tier1 = bool(is_passive_target or amt >= 3.0 or vol >= 3000000)
+        market_tier = "Tier 1 (權值龍頭)" if is_tier1 else "Tier 2 (中小型先鋒)"
+        execution_guide = "【🚀 軌道 A：波段推進】" if is_tier1 else "【⚠️ 軌道 B：敏捷快打】"
+        
+    return {
+        'is_tier1': is_tier1,
+        'market_tier': market_tier,
+        'execution_guide': execution_guide,
+        'is_passive_target': is_passive_target,
+        'etf_tag': etf_tag,
+        'etf_bonus': etf_bonus
+    }
+
 
 
 # ==============================================================================
@@ -157,7 +213,7 @@ class SectorMomentumEngine:
 # 核心引擎類別：KaiserTradeEngine (相容 LinJiaYangEngine)
 # ==============================================================================
 class KaiserTradeEngine:
-    """Kaiser 量化交易核心分析引擎 (v9.0 旗艦版)"""
+    """Kaiser 量化交易核心分析引擎 (v9.2 旗艦版)"""
 
     def __init__(self, df, stock_code="", stock_name=""):
         self.df = df.copy()
@@ -200,6 +256,8 @@ class KaiserTradeEngine:
         max_vol = self.df['Volume'].max() if len(self.df) > 0 else 0
         vol_multiplier = 1.0 if max_vol > 10000 else 1000.0
         self.df['Amount_100M'] = ((self.df['Close'] * self.df['Volume'] * vol_multiplier) / 100000000.0).round(2)
+        # 🌟 任務 1.12: 【博大條款】5日日均成交金額 (億元)
+        self.df['Amount_MA5_100M'] = self.df['Amount_100M'].rolling(window=5, min_periods=1).mean().round(2)
 
         # 實體與漲跌幅
         self.df['Body'] = self.df['Close'] - self.df['Open']
@@ -272,26 +330,15 @@ class KaiserTradeEngine:
             self.df['Trust_Buy_Cont'] = (self.df['Trust_Buy'] > 0).astype(int)
 
     def _prepare_market_tier(self):
-        """任務 1.2: 市值與流動性分級 (Tier 1 vs Tier 2)"""
-        etf_info = get_etf_passive_tags(self.stock_code)
-        self.is_passive_target = etf_info.get('is_passive_target', False)
-        self.etf_tag = etf_info.get('etf_tag', '💡 純內資無被動')
-        self.etf_bonus = etf_info.get('etf_bonus', 0)
-
+        """任務 1.2: 調用全域市值與流動性分級評估"""
         latest = self.df.iloc[-1] if len(self.df) > 0 else {}
-        amt = safe_float(latest.get('Amount_100M', 0))
-        vol = safe_float(latest.get('Volume', 0))
-        
-        if str(self.stock_code).startswith("00"):
-            # 針對 ETF 進行流動性與屬性分級
-            is_liquid_etf = bool(amt >= 3.0 or vol >= 3000000 or self.stock_code in {"0050", "006208", "0056", "00878", "00919", "00929", "00940"})
-            self.market_tier = "Tier 1 (大盤/高息ETF)" if is_liquid_etf else "Tier 2 (主題/低量ETF)"
-            self.execution_guide = "【🚀 軌道 A：大盤指數型ETF波段】" if is_liquid_etf else "【⚠️ 觀察指標：低流動性ETF防滑價】"
-            self.is_tier1 = is_liquid_etf
-        else:
-            self.is_tier1 = bool(self.is_passive_target or amt >= 3.0 or vol >= 3000000)
-            self.market_tier = "Tier 1 (權值龍頭)" if self.is_tier1 else "Tier 2 (中小型先鋒)"
-            self.execution_guide = "【🚀 軌道 A：波段推進】" if self.is_tier1 else "【⚠️ 軌道 B：敏捷快打】"
+        tier_res = evaluate_market_tier(self.stock_code, latest)
+        self.is_tier1 = tier_res['is_tier1']
+        self.market_tier = tier_res['market_tier']
+        self.execution_guide = tier_res['execution_guide']
+        self.is_passive_target = tier_res['is_passive_target']
+        self.etf_tag = tier_res['etf_tag']
+        self.etf_bonus = tier_res['etf_bonus']
 
     def is_weekly_downtrend(self, idx):
         if len(self.weekly_df) < 5:
@@ -496,7 +543,7 @@ class KaiserTradeEngine:
         return tag, bonus
 
     def calculate_recommendation_score(self, idx):
-        """計算推薦指數 (v9.0 Kaiser 融合旗艦版)"""
+        """計算推薦指數 (v9.2 Kaiser 融合旗艦版)"""
         if idx < 5:
             return 0
         curr = self.df.iloc[idx]
@@ -505,6 +552,15 @@ class KaiserTradeEngine:
         gain_20d = safe_float(curr.get('Gain_20D', 0))
         if ma60_bias > 18.0 or gain_20d > 25.0:
             return 0
+
+        # 🌟 任務 1.12: 【博大條款】流動性連續性與五檔深度剛性濾網 (Boda Liquidity Continuity Rule)
+        # Tier 2 中小型股若平日無流動性 (5日均量 < 1500張 或 5日日均成交金額 < 1.5億元)，一票否決推薦分數直接歸零！
+        if not self.is_tier1 and not str(self.stock_code).startswith('00'):
+            vol_thresh = 1500 * 1000.0 if (self.df['Volume'].max() > 10000) else 1500.0
+            vol_ma5_val = safe_float(curr.get('Vol_MA5', 0))
+            amt_ma5_val = safe_float(curr.get('Amount_MA5_100M', 0))
+            if vol_ma5_val < vol_thresh or amt_ma5_val < 1.5:
+                return 0
 
         signal = curr.get('Signal', '無')
 

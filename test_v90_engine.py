@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Kaiser 量化交易系統 v9.0 - 核心演算法單元驗證腳本
-測試任務 1.4 (黑K吞噬校準) 與任務 1.7 (權值慢牛動態門檻)
+Kaiser 量化交易系統 v9.2 - 核心演算法單元驗證腳本 (含博大條款)
+測試任務 1.4 (黑K校準)、任務 1.7 (慢牛門檻) 與任務 1.12 (博大條款)
 """
 import sys, os
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -82,7 +82,30 @@ def test_etf_identification_and_tiering():
     assert '📦 ETF受益憑證' in engine_50.etf_tag, '0050 應具備 ETF 標籤'
     print('✅ 測試 5 通過: 0050 元大台灣50 自動識別為 [ETF] 且精準歸類為 Tier 1 (大盤指數型ETF波段)')
 
+
+def test_boda_liquidity_rule():
+    # 測試 6: 【博大條款】單日脈衝放量但 5日均量不足 1500 張或均額 < 1.5 億，一票否決推薦分數歸零
+    dates = pd.date_range('2026-09-01', periods=25, freq='D')
+    # 平日每天只有 300 張 (300,000 股)，第 25 天突然放量至 1500 張 (1,500,000 股)
+    # 5MAV = (300*4 + 1500)/5 = 540 張 < 1500 張！
+    # 股價 140 元，成交金額 = 140 * 1500 * 1000 = 2.1 億，但 5日均額 = (0.42*4 + 2.1)/5 = 0.756 億 < 1.5 億！
+    vols = [300000] * 24 + [1500000]
+    closes = [135.0] * 23 + [136.0, 142.0] # 突破
+    opens = [135.0] * 24 + [137.0]
+    highs = [136.0] * 24 + [143.0]
+    lows = [134.0] * 24 + [136.5]
+    df_boda = pd.DataFrame({
+        'Open': opens, 'High': highs, 'Low': lows, 'Close': closes, 'Volume': vols
+    }, index=dates)
+    engine_boda = KaiserTradeEngine(df_boda, stock_code='8109', stock_name='博大')
+    res_boda = engine_boda.run_analysis()
+    score_boda = res_boda['RecommendationScore'].iloc[-1]
+    assert score_boda == 0, f'博大條款應使推薦分數歸零，實際為 {score_boda}'
+    print('✅ 測試 6 通過: 【博大條款】冷門中小型股平日量縮 (5MAV < 1500張 或 5日均額 < 1.5億) 準確一票否決歸零 (0分，分流至警戒名單)')
+
+
 if __name__ == '__main__':
+    test_boda_liquidity_rule()
     test_etf_identification_and_tiering()
     test_bearish_calibration()
     test_tier1_dynamic_attack_k()

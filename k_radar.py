@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 from datetime import datetime, timedelta
-import zoneinfo  # 👈 新增這行，用於載入系統時區資料庫
+import zoneinfo
 import json
 import os
 import time
@@ -14,7 +14,7 @@ from scan_orchestrator import TaiwanStockDataFetcher
 # ==========================================
 # 1. 系統設定與存檔設定
 # ==========================================
-st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v9.2 旗艦版)", layout="wide")
+st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v9.9 旗艦版)", layout="wide")
 
 CONFIG_FILE = "user_settings.json"
 CACHE_FILES = {
@@ -58,7 +58,6 @@ def save_stocks(stocks):
 
 @st.cache_data
 def load_all_stocks_for_dropdown():
-    """讀取全市場股票清單，供下拉選單使用，避免每次重讀"""
     all_options = list(TW50_MAPPING.keys())
     mapping = TW50_MAPPING.copy()
     if os.path.exists("all_stocks.csv"):
@@ -80,7 +79,6 @@ def load_all_stocks_for_dropdown():
                         mapping[c_str] = n_str
         except Exception:
             pass
-    # 確保清單不重複
     return list(dict.fromkeys(all_options)), mapping
 
 def get_formatted_signal(score, signal, above_ma60):
@@ -108,13 +106,11 @@ def get_formatted_signal(score, signal, above_ma60):
 # ==========================================
 custom_css = """
 <style>
-/* 全域底色與文字 */
 .stApp {
     background-color: #0B1120;
     color: #FFFFFF !important;
 }
 
-/* 標題顏色 */
 h1, h2, h3, h4, h5, h6 {
     color: #FB923C !important;
     font-weight: bold !important;
@@ -123,7 +119,6 @@ h1 {
     font-size: 2.2rem !important;
 }
 
-/* 1. 修正側邊欄：強制背景為深色，且內部所有標籤、選項文字強制為白色 */
 section[data-testid="stSidebar"] {
     background-color: #0f172a !important;
 }
@@ -131,7 +126,6 @@ section[data-testid="stSidebar"] * {
     color: #FFFFFF !important;
 }
 
-/* 2. 修正 Expander 折疊面板：包含外框、大字體醒目標題列與內容區全面強制深底白字 */
 div[data-testid="stExpander"], 
 div[data-testid="stExpander"] details {
     background-color: #0f172a !important;
@@ -158,7 +152,6 @@ div[data-testid="stExpander"] * {
     color: #FFFFFF !important;
 }
 
-/* 🌟 側邊欄專屬 Expander 緊湊精緻化：縮小字級與內距，縮短側邊欄高度以利操作 */
 section[data-testid="stSidebar"] div[data-testid="stExpander"],
 section[data-testid="stSidebar"] div[data-testid="stExpander"] details {
     border: 1.2px solid #334155 !important;
@@ -185,30 +178,23 @@ section[data-testid="stSidebar"] div[data-testid="stExpander"] div[data-testid="
     line-height: 1.45 !important;
 }
 
-/* 3. 強制表格與數據框底色與文字 */
 div[data-testid="stDataFrame"], div[data-testid="stTable"], table {
     background-color: #0f172a !important;
     color: #FFFFFF !important;
 }
 
-/* ==========================================================================
-   4. 按鈕視覺層級優化 (Visual Hierarchy Optimization)
-   ========================================================================== */
-
-/* 4.1 🚀 核心靈魂操作：開始批次掃描按鈕 (Hero Primary Scan Button) 
-       全域最高視覺權重：超大字體、烈焰漸層、金黃流光外框、立體霓虹光暈 */
 div.st-key-btn_run_scan > button,
 section[data-testid="stSidebar"] div.st-key-btn_run_scan > button,
 button[kind="primary"],
 button[data-testid="stBaseButton-primary"] {
     background: linear-gradient(135deg, #FF6B00 0%, #EA580C 45%, #DC2626 100%) !important;
     color: #FFFFFF !important;
-    border: 2px solid #FED7AA !important; /* 耀眼金黃細邊框 */
+    border: 2px solid #FED7AA !important;
     border-radius: 12px !important;
-    font-size: 1.28rem !important;        /* 大幅放大字體 */
-    font-weight: 900 !important;          /* 極粗字體 */
+    font-size: 1.28rem !important;
+    font-weight: 900 !important;
     letter-spacing: 1px !important;
-    min-height: 56px !important;          /* 增加按鈕高度，氣勢充足 */
+    min-height: 56px !important;
     padding: 14px 22px !important;
     margin-top: 8px !important;
     margin-bottom: 8px !important;
@@ -217,7 +203,6 @@ button[data-testid="stBaseButton-primary"] {
     cursor: pointer !important;
 }
 
-/* 核心掃描按鈕內部文字標籤：強制 1.28rem、極粗體與立體文字陰影 */
 div.st-key-btn_run_scan > button *,
 section[data-testid="stSidebar"] div.st-key-btn_run_scan > button *,
 button[kind="primary"] * {
@@ -228,7 +213,6 @@ button[kind="primary"] * {
     letter-spacing: 0.5px !important;
 }
 
-/* 核心掃描按鈕懸停與點選動態光效 */
 div.st-key-btn_run_scan > button:hover,
 section[data-testid="stSidebar"] div.st-key-btn_run_scan > button:hover,
 button[kind="primary"]:hover {
@@ -238,19 +222,6 @@ button[kind="primary"]:hover {
     box-shadow: 0 8px 30px rgba(255, 107, 0, 0.85), 0 0 25px rgba(255, 122, 0, 0.7) !important;
 }
 
-div.st-key-btn_run_scan > button:active,
-div.st-key-btn_run_scan > button:focus,
-section[data-testid="stSidebar"] div.st-key-btn_run_scan > button:active,
-section[data-testid="stSidebar"] div.st-key-btn_run_scan > button:focus,
-button[kind="primary"]:active,
-button[kind="primary"]:focus {
-    transform: translateY(1px) scale(0.99) !important;
-    box-shadow: 0 2px 12px rgba(234, 88, 12, 0.6) !important;
-    border-color: #FED7AA !important;
-}
-
-/* 4.2 🧹 輔助維護功能：強制清除快取按鈕 (Secondary/Utility Button)
-       降噪設計：沉穩深鐵灰底色，不搶核心掃描按鈕焦點 */
 div.st-key-btn_clear_cache > button,
 section[data-testid="stSidebar"] div.st-key-btn_clear_cache > button,
 button[kind="secondary"],
@@ -269,25 +240,15 @@ button[data-testid="stBaseButton-secondary"] {
     cursor: pointer !important;
 }
 
-div.st-key-btn_clear_cache > button *,
-section[data-testid="stSidebar"] div.st-key-btn_clear_cache > button *,
-button[kind="secondary"] * {
-    font-size: 0.95rem !important;
-    font-weight: 600 !important;
-    color: #94A3B8 !important;
-    text-shadow: none !important;
-}
-
 div.st-key-btn_clear_cache > button:hover,
 section[data-testid="stSidebar"] div.st-key-btn_clear_cache > button:hover,
 button[kind="secondary"]:hover {
     background: #334155 !important;
-    color: #F87171 !important;            /* 懸停警示淡紅 */
+    color: #F87171 !important;
     border-color: #EF4444 !important;
     box-shadow: 0 0 10px rgba(239, 68, 68, 0.25) !important;
 }
 
-/* 4.3 ▶️ 斷點續傳按鈕 (若出現未完成掃描備份時) */
 div.st-key-btn_resume_scan > button,
 section[data-testid="stSidebar"] div.st-key-btn_resume_scan > button {
     background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%) !important;
@@ -299,13 +260,7 @@ section[data-testid="stSidebar"] div.st-key-btn_resume_scan > button {
     min-height: 48px !important;
     box-shadow: 0 0 12px rgba(2, 132, 199, 0.4) !important;
 }
-div.st-key-btn_resume_scan > button * {
-    font-size: 1.05rem !important;
-    font-weight: 700 !important;
-    color: #FFFFFF !important;
-}
 
-/* 4.4 預設一般按鈕（如下載 CSV 按鈕等）保持明亮橘色與標準大小 */
 div[data-testid="stButton"] > button:not([kind="primary"]):not([kind="secondary"]),
 div[data-testid="stDownloadButton"] > button {
     background-color: #EA580C !important;
@@ -316,16 +271,9 @@ div[data-testid="stDownloadButton"] > button {
     font-size: 1rem !important;
 }
 
-div[data-testid="stButton"] > button:not([kind="primary"]):not([kind="secondary"]):hover,
-div[data-testid="stDownloadButton"] > button:hover {
-    background-color: #C2410C !important;
-    color: #FFFFFF !important;
-}
-
-/* 🌟 側邊欄法人籌碼專屬亮眼卡片外框與加大 Checkbox 勾選方塊 🌟 */
 section[data-testid="stSidebar"] div[data-testid="stCheckbox"] {
     background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%) !important;
-    border: 2.5px solid #22C55E !important; /* 預設翠綠色醒目外框 */
+    border: 2.5px solid #22C55E !important;
     border-radius: 10px !important;
     padding: 12px 16px !important;
     margin-top: 6px !important;
@@ -335,12 +283,6 @@ section[data-testid="stSidebar"] div[data-testid="stCheckbox"] {
     cursor: pointer !important;
 }
 
-section[data-testid="stSidebar"] div[data-testid="stCheckbox"]:hover {
-    box-shadow: 0 0 18px rgba(34, 197, 94, 0.55) !important;
-    border-color: #4ADE80 !important;
-}
-
-/* 勾選方塊大幅放大 (大且顯眼，明確表達可點選) */
 section[data-testid="stSidebar"] div[data-testid="stCheckbox"] label span[data-baseweb="checkbox"] {
     transform: scale(1.45) !important;
     transform-origin: center center !important;
@@ -348,14 +290,12 @@ section[data-testid="stSidebar"] div[data-testid="stCheckbox"] label span[data-b
     cursor: pointer !important;
 }
 
-/* Checkbox 內部原生輸入框相容 */
 section[data-testid="stSidebar"] div[data-testid="stCheckbox"] input[type="checkbox"] {
     width: 22px !important;
     height: 22px !important;
     cursor: pointer !important;
 }
 
-/* 勾選標籤文字放大、加粗與純白高對比 */
 section[data-testid="stSidebar"] div[data-testid="stCheckbox"] label p {
     font-size: 1.12rem !important;
     font-weight: 800 !important;
@@ -364,7 +304,6 @@ section[data-testid="stSidebar"] div[data-testid="stCheckbox"] label p {
     cursor: pointer !important;
 }
 
-/* 5. 【關鍵修正】強制Dataframe內部的Checkbox文字標籤為白色 */
 div[data-testid="stDataFrame"] div[class*="StyledTableCellLabel"] {
     color: #FFFFFF !important;
 }
@@ -377,7 +316,7 @@ def highlight_signals(row):
     try: score = int(row['推薦分數'])
     except: score = 0
         
-    if "大底破繭" in status: color = '#FACC15' # 👑 金黃色頂級高亮
+    if "大底破繭" in status: color = '#FACC15'
     elif "順勢強攻" in status or "扭轉突破" in status: color = '#22D3EE'
     elif "多頭反轉" in status: color = '#4ADE80'
     elif "多頭蓄勢" in status: color = '#38BDF8'
@@ -408,34 +347,35 @@ if 'scan_results' not in st.session_state:
                         "data": df_cached.to_dict('records'),
                         "date": meta_data.get("date", "未知日期"),
                         "market_data_date": meta_data.get("market_data_date", "歷史交易日"),
-                        "source": "cache",  # 標記為快取載入
+                        "source": "cache",
                         "failed_logs": meta_data.get("failed_logs", []),
                         "market_status": meta_data.get("market_status", None)
                     }
                 else:
                     buy_df_path = csv_path.replace(".csv", "_buy.csv")
                     sell_df_path = csv_path.replace(".csv", "_sell.csv")
+                    neu_df_path = csv_path.replace(".csv", "_neutral.csv")
                     
                     buy_data = pd.read_csv(buy_df_path, dtype={'代碼': str}).to_dict('records') if os.path.exists(buy_df_path) else []
                     sell_data = pd.read_csv(sell_df_path, dtype={'代碼': str}).to_dict('records') if os.path.exists(sell_df_path) else []
+                    neu_data = pd.read_csv(neu_df_path, dtype={'代碼': str}).to_dict('records') if os.path.exists(neu_df_path) else []
                     
                     st.session_state.scan_results[mode] = {
                         "type": "split",
                         "buy": buy_data,
                         "sell": sell_data,
+                        "neutral": neu_data,
                         "date": meta_data.get("date", "未知日期"),
                         "market_data_date": meta_data.get("market_data_date", "歷史交易日"),
-                        "source": "cache",  # 標記為快取載入
+                        "source": "cache",
                         "failed_logs": meta_data.get("failed_logs", []),
                         "market_status": meta_data.get("market_status", None)
                     }
             except Exception as e:
                 pass
 
-
 @st.cache_data(ttl=1800)
 def get_market_regime():
-    """獲取台股加權指數 (^TWII) 月線與季線狀態，判定大盤環境燈號 (2026-09-05 新增)"""
     try:
         import yfinance as yf
         tz_taipei = zoneinfo.ZoneInfo("Asia/Taipei")
@@ -458,12 +398,7 @@ def get_market_regime():
         
         if close < ma20 or pct <= -1.0:
             status = "BEAR_DEFENSE"
-            if close < ma20 and pct <= -1.0:
-                cond_desc = f"實體跌破 20MA月線 ({ma20:,.1f}點) 且單日回檔"
-            elif close < ma20:
-                cond_desc = f"處於 20MA月線 ({ma20:,.1f}點) 之下"
-            else:
-                cond_desc = f"單日跌幅達 {pct:.2f}%"
+            cond_desc = f"實體跌破 20MA月線 ({ma20:,.1f}點)" if close < ma20 else f"單日跌幅達 {pct:.2f}%"
             msg = f"加權指數收 {close:,.1f}點 (漲跌 {pct:+.2f}%)，{cond_desc}。提醒提高防禦意識、謹慎控管持股成數並嚴格執行停損停利，切忌盲目追高；多空行情皆有獲利良機，精選抗跌強勢標的順勢操作！"
         elif close >= ma20 and close >= ma60:
             status = "BULL_NORMAL"
@@ -485,7 +420,7 @@ st.markdown("""
         <span style="font-size: 2.6rem; filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.4));">📡</span>
         <div>
             <h1 style="color: #F8FAFC; font-size: 2.25rem; font-weight: 900; margin: 0; padding: 0; line-height: 1.2; letter-spacing: 0.5px;">
-                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v9.2 旗艦版</span>
+                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v9.9 旗艦版</span>
             </h1>
             <div style="color: #94A3B8; font-size: 1.02rem; font-weight: 600; margin-top: 4px;">
                 全市場多空掃描雷達 ｜ 全週期主升浪戰情室 ｜ 被動資金生態矩陣
@@ -501,31 +436,29 @@ st.markdown("""
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #F59E0B; padding: 14px 18px; border-radius: 8px; margin: 8px 0 14px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.25rem; font-weight: 800; color: #FBBF24; display: flex; align-items: center; gap: 8px;">
-        <span>🚀 Kaiser 量化交易系統 v9.2 旗艦版 (2026-10-05 最新升級：MVWAP、AVWAP 與【博大條款】流動性連續性剛性濾網實裝)</span>
+        <span>🚀 Kaiser 量化交易系統 v9.9 旗艦版 (2026-10-07 最新升級：MVWAP、AVWAP、【博大條款】與季線斜率水上金叉實裝)</span>
     </div>
     <div style="font-size: 0.95rem; color: #E2E8F0; margin-top: 8px; line-height: 1.6;">
-        <b style="color: #FDE68A;">【四大核心精華說明】</b><br>
+        <b style="color: #FDE68A;">【五大核心精華說明】</b><br>
         🏛️ <b>被動資金矩陣</b>：納入 0050 / 0051 / 高股息 / 科技成長 ETF 權值標籤，精準鎖定投信與被動買盤溢價 (+10~+15分)<br>
-        🌊 <b>族群共振保護傘</b>：同產業雙雄 (如聯強與大聯大) 同步發動即啟動共振防護，享 +20 分多頭加權<br>
+        🌊 <b>波段主升位階與季線斜率</b>：5日季線斜率下彎反壓扣 15 分並降階；MACD 水下弱反彈封頂 90 分；水上金叉四線多頭排列加 15 分真主升溢價<br>
+        🚫 <b>【博大條款】流動性連續性</b>：Tier 2 中小型股 5日均量 &lt; 1500張 或 5日成交金額 &lt; 1.5億元一票否決推薦分直接歸零<br>
+        🌊 <b>族群共振保護傘</b>：同產業雙雄同步發動即啟動共振防護，享 +20 分多頭加權<br>
         ⚖️ <b>大盤風格雷達</b>：即時探針加權 TSE vs 櫃買 TPEx 強弱差，動態調節權值龍頭 (Tier 1) 與中小型先鋒 (Tier 2) 資金偏好<br>
         🛡️ <b>黑K校準與主升延續</b>：實體跌幅 &ge; 1.5% 始判定出貨賣訊 (過濾假破線)；四線多頭排列沿 5MA 走享 85~95 分高分續抱
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-
 tw50_list = list(TW50_MAPPING.keys())
 target_stocks = []
 
-# 載入全市場清單供選單使用
 all_stock_codes, full_mapping = load_all_stocks_for_dropdown()
 dynamic_name_mapping = full_mapping.copy()
 
-# 【關鍵修正】：初始化 Session State (只在第一次啟動時從 JSON 讀取)
 if 'watch_list' not in st.session_state:
     st.session_state.watch_list = load_saved_stocks()
 
-# 【關鍵修正】：建立 Callback 函式，當選單有變動時，自動將新狀態存入 JSON
 def sync_watch_list_to_file():
     save_stocks(st.session_state.watch_list)
 
@@ -533,23 +466,25 @@ with st.sidebar:
     st.markdown("""
     <div style="background: linear-gradient(135deg, #2E1065 0%, #0F172A 100%); border: 1.5px solid #A855F7; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; text-align: center; box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);">
         <div style="font-size: 0.75rem; color: #C084FC; font-weight: 800; letter-spacing: 0.8px;">QUANTITATIVE RADAR</div>
-        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">⚡ Kaiser v9.2 旗艦版</div>
-        <div style="font-size: 0.75rem; color: #94A3B8;">2026-10-05 全市場實戰定版</div>
+        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">⚡ Kaiser v9.9 旗艦版</div>
+        <div style="font-size: 0.75rem; color: #94A3B8;">2026-10-07 專業波段位階校準定版</div>
     </div>
     """, unsafe_allow_html=True)
-    with st.expander("📋 v9.2 升級詳細規範 (MVWAP/套牢線/博大條款)", expanded=False):
+    with st.expander("📋 v9.9 升級詳細規範 (波段主升位階/博大條款/雙維成本)", expanded=False):
         st.markdown("""
-        **【v9.2 Kaiser 旗艦版 核心重大升級摘要 (2026-10-05)】**
+        **【v9.9 Kaiser 旗艦版 核心重大升級摘要 (2026-10-07)】**
+        * 🌊 **波段主升位階與季線 5 日斜率過濾 (MA60_Slope & MACD_Zero_Line)**：
+          * 季線 5 日斜率下彎反壓：股價站上季線但季線下彎 (MA60_Slope < 0)，取消站上季線加分並扣除 -15 分，警示「⚠️ 季線下彎反壓」，防止季線下彎處假突破被套。
+          * MACD 水下弱勢過濾：DIF < 0 屬於水下弱勢整理或反彈，推薦分數上限嚴格封頂 90 分，杜絕水下股列為主力強攻標的。
+          * 水上金叉真主升浪溢價：DIF > 0 且呈現四線純多頭排列 (5>10>20>60MA)，給予 +15 分真主升段動能溢價，確保資金重押主升浪。
+        * 🚫 **【博大條款】流動性連續性與五檔深度剛性濾網**：針對 Tier 2 中小型股，若 5 日日均量 < 1,500 張 或 5 日日均成交金額 < 1.5 億元，直接一票否決推薦分數歸零，杜絕無流動性滑價風險。
         * 🌊 **20日 MVWAP 真實資金加權成本線**：以成交量為加權計算過去 20 日全市場真實平均成本，解決傳統 20MA 被量縮偷拉虛假扭曲之盲區。
         * 🎯 **60日天量套牢 AVWAP 與換手狀態辨識**：自動錨定近 60 天最高價出貨峰，計算上方全體套牢平均成本線，自動標註「✅ 籌碼換手完畢 (突破套牢均價)」或「⚠️ 面臨套牢反壓 (距套牢線 X%)」。
-        * 📊 **CSV 輸出自動新增三大新欄位**：包含 `20日MVWAP`、`60日套牢AVWAP` 與 `籌碼套牢狀態`，無縫對接盤後數據分析。
-        * 🏛️ **主流被動 ETF 矩陣與資金標籤**：完整納入台灣50 (0050)、中型100 (0051)、高股息 (0056/00878/00919/00929) 與科技型 ETF 重倉成分股矩陣，自動標註被動資金屬性並賦予 +10~+15 分穩定買盤溢價。
-        * 🌊 **產業族群與板塊資金流共振引擎**：即時探測族群內部同步轉強動能，同族群雙雄同步發動時啟動族群保護傘，享 +20 分共振加權。
-        * ⚖️ **大盤多空風格雷達 (加權 TSE vs 櫃買 TPEx)**：即時探測指數強弱差，動態調配權值股（Tier 1）與中小型股（Tier 2）之動能權重。
-        * 🛡️ **黑K吞噬實體強度校準**：嚴格限定實體跌幅 >= 1.5% 且帶量破線始判定為出貨賣訊 (-60分)，過濾微型陰線假吞噬 (-15分，不誤殺)。
-        * 🚀 **主升段多頭排列延續**：四線多頭排列 (5>10>20>60MA) 且沿 5MA 強勢股賦予 85~95 分高分續抱，不輕易被微型整理洗出場。
-        * 🎯 **報表輸出三層分流**：自動分流為「新起漲先鋒」、「主升段續抱」與「警戒賣出」，精準對接實戰交易執行。
-        * ☁️ **傳承極速熔斷與雙軌進場**：保留雲端境外 IP 極速熔斷、軌道A波段推進 vs 軌道B敏捷狙擊，保障全市場極速掃描。
+        * 📊 **CSV 輸出自動新增透明欄位**：包含 `波段主升位階`、`季線5日斜率`、`20日MVWAP`、`60日套牢AVWAP` 與 `籌碼套牢狀態`。
+        * 🎯 **報表輸出三層分流 (徹底修復 0 分被丟賣出漏洞)**：
+          * 🟩 **推薦買進**：推薦分數 > 0 之進攻、蓄勢、突破標的。
+          * 🟥 **警戒賣出**：**僅限**實質黑K吞噬、跌破趨勢線或分數 < 0 之風控標的。
+          * ⚪ **觀望整理**：推薦分數 = 0 之盤整或未表態標的，獨立列表，杜絕誤殺！
         """)
     st.header("⚙️ 掃描模式設定")
     scan_mode = st.radio(
@@ -563,18 +498,14 @@ with st.sidebar:
     )
     
     if scan_mode == "模式 A：自訂關注清單":
-        # 確保已存股票在選項中，避免 Streamlit 報錯
         options = list(dict.fromkeys(all_stock_codes + st.session_state.watch_list))
-        
-        # 使用綁定 Key 與 Callback 的寫法，徹底解決慢半拍問題
         st.multiselect(
             "🔍 請選擇或輸入股票代碼 (支援中英文搜尋)",
             options=options,
-            key="watch_list",  # 綁定 Session State，不用再寫 default
-            on_change=sync_watch_list_to_file,  # 變動時自動執行存檔
+            key="watch_list",
+            on_change=sync_watch_list_to_file,
             format_func=lambda x: f"{x} {dynamic_name_mapping.get(x, '')}".strip()
         )
-        # 將選取結果賦值給 target_stocks，供下方的運算核心使用
         target_stocks = st.session_state.watch_list
             
     elif scan_mode == "模式 B：台灣50成分股掃描":
@@ -583,13 +514,11 @@ with st.sidebar:
         
     elif scan_mode == "模式 C：全市場掃描 (⚠️ 高耗時)":
         st.warning("⚡ **溫和多執行緒防封鎖機制啟動**：採用 5 個平行 Worker，每檔隨機間隔 0.3 至 0.7 秒。台股全市場掃描預計耗時約 15 至 20 分鐘。")
-        
         if os.path.exists("all_stocks.csv"):
             try:
                 all_df = pd.read_csv("all_stocks.csv", dtype=str)
                 code_col = [col for col in all_df.columns if '代碼' in str(col) or 'Ticker' in str(col)]
                 name_col = [col for col in all_df.columns if '名稱' in str(col) or 'Name' in str(col)]
-                
                 if code_col:
                     target_stocks = all_df[code_col[0]].astype(str).tolist()
                     if name_col:
@@ -619,7 +548,6 @@ with st.sidebar:
                 uploaded_df = pd.read_csv(uploaded_file, dtype=str)
                 code_col = [col for col in uploaded_df.columns if '代碼' in str(col) or 'Ticker' in str(col)]
                 name_col = [col for col in uploaded_df.columns if '名稱' in str(col) or 'Name' in str(col)]
-                
                 if code_col:
                     target_stocks = uploaded_df[code_col[0]].astype(str).tolist()
                     if name_col:
@@ -634,11 +562,10 @@ with st.sidebar:
 st.sidebar.markdown("---")
 
 # ==========================================
-# 5. 批次運算與持久化儲存核心 (側邊欄操作與執行區)
+# 5. 批次運算與持久化儲存核心
 # ==========================================
 st.sidebar.header("🎯 掃描執行與操作")
 
-# --- A. 三大法人籌碼分析開關 (亮眼邊框卡片 + 放大勾選框) ---
 enable_inst = st.sidebar.checkbox(
     "🏛️ 啟用三大法人籌碼分析 (TWSE/TPEx)", 
     value=True, 
@@ -646,12 +573,6 @@ enable_inst = st.sidebar.checkbox(
 )
 if enable_inst:
     st.sidebar.markdown("""
-    <style>
-    section[data-testid="stSidebar"] div[data-testid="stCheckbox"] {
-        border: 2.5px solid #22C55E !important;
-        box-shadow: 0 0 14px rgba(34, 197, 94, 0.4) !important;
-    }
-    </style>
     <div style="background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.35); border-radius: 6px; padding: 8px 12px; margin-top: -2px; margin-bottom: 12px;">
         <span style="color: #4ADE80; font-size: 0.92rem; font-weight: bold;">🟢 全功能模式啟動</span>
         <p style="color: #CBD5E1; font-size: 0.84rem; margin: 3px 0 0 0; line-height: 1.35;">
@@ -661,24 +582,16 @@ if enable_inst:
     """, unsafe_allow_html=True)
 else:
     st.sidebar.markdown("""
-    <style>
-    section[data-testid="stSidebar"] div[data-testid="stCheckbox"] {
-        border: 2.5px solid #F59E0B !important;
-        box-shadow: 0 0 14px rgba(245, 158, 11, 0.4) !important;
-    }
-    </style>
     <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; padding: 8px 12px; margin-top: -2px; margin-bottom: 12px;">
         <span style="color: #FBBF24; font-size: 0.92rem; font-weight: bold;">⚡ 純技術面極速模式</span>
         <p style="color: #CBD5E1; font-size: 0.84rem; margin: 3px 0 0 0; line-height: 1.35;">
-            跳過法人連線等待，全市場掃描提速 5～10 倍，避免境外雲端主機 (Streamlit Cloud) 逾時休眠！
+            跳過法人連線等待，全市場掃描提速 5～10 倍，避免境外雲端主機逾時！
         </p>
     </div>
     """, unsafe_allow_html=True)
 
-# --- B. 執行按鈕區 (位於籌碼分析正下方) ---
 analyze_btn = st.sidebar.button("🚀 開始全新批次掃描", type="primary", key="btn_run_scan", width="stretch")
 
-# 👇 偵測備份檔，提供下載與接續按鈕 👇
 resume_btn = False
 if os.path.exists("backup_temp_results.csv"):
     st.sidebar.warning("⚠️ 系統偵測到前次未完成的掃描備份！")
@@ -690,9 +603,8 @@ if st.sidebar.button("🧹 強制清除系統快取", type="secondary", key="btn
     st.cache_data.clear()
     st.session_state.scan_results = {}
     
-    # 徹底刪除硬碟上的所有快取與備份檔案
     for mode, csv_f in CACHE_FILES.items():
-        for f_path in [csv_f, csv_f.replace(".csv", "_buy.csv"), csv_f.replace(".csv", "_sell.csv")]:
+        for f_path in [csv_f, csv_f.replace(".csv", "_buy.csv"), csv_f.replace(".csv", "_sell.csv"), csv_f.replace(".csv", "_neutral.csv")]:
             if os.path.exists(f_path):
                 try: os.remove(f_path)
                 except: pass
@@ -710,23 +622,16 @@ if st.sidebar.button("🧹 強制清除系統快取", type="secondary", key="btn
 
 st.sidebar.markdown("---")
 
-# --- C. 盤後資訊與權威指引區 (移至操作按鈕區下方) ---
 st.sidebar.info("""
 ⏰ **盤後資料取得時程指南：**
 * 🕒 **15:30 後**：可取得當日收盤與外資/投信買賣超資料 (流量)。
 * 🕔 **17:00 後**：證交所結算完畢，可取得當日最完整外資持股總數與持股比率 (存量)。
 """)
 
-st.sidebar.markdown("""
-📌 **【實戰交易決策權威定位】**
-* 💻 **本機環境 (台灣本地 IP)**：**【唯一實盤決策依據】**。收盤 17:00 後執行，完整獲取三大法人買賣超、外資總持股與投信 60 日鎖碼（含法人加減分 ±10~20 分），作為次日 TOP 5 選股與雙軌進場掛單之權威基準。
-* ☁️ **雲端環境 (Streamlit Cloud 境外)**：**【行動外出型態快篩】**。自動啟用極速熔斷（純技術面），全市場掃描僅需數分鐘，分數僅為原始技術型態基底分（未含法人加成），供隨時檢視型態，切勿作為次日實戰下單之單一依據！
-""")
-
-# 定義承接資料的容器
 all_results = []
 buy_signals = []
 sell_signals = []
+neutral_signals = []
 
 if analyze_btn or resume_btn:
     st.session_state.scan_results.pop(scan_mode, None) 
@@ -736,46 +641,42 @@ if analyze_btn or resume_btn:
     else:
         target_stocks = list(dict.fromkeys([str(x).strip() for x in target_stocks if str(x).strip() and str(x) != 'nan']))
 
-        # 🌟 斷點續傳核心邏輯 🌟
         if resume_btn and os.path.exists("backup_temp_results.csv"):
             try:
-                # 讀取備份檔
                 backup_df = pd.read_csv("backup_temp_results.csv", dtype={'代碼': str})
                 processed_sids = backup_df['代碼'].astype(str).tolist()
 
-                # 恢復已經算好的資料到容器中
                 all_results = backup_df.to_dict('records')
                 for res in all_results:
-                    # 容錯處理：若是舊版無分數資料預設為 0
-                    if int(res.get('推薦分數', 0)) > 0:
+                    r_score = int(res.get('推薦分數', 0))
+                    r_sig = str(res.get('最新形態', ''))
+                    if r_score > 0:
                         buy_signals.append(res)
-                    else:
+                    elif r_score < 0 or '黑K' in r_sig or '跌破' in r_sig:
                         sell_signals.append(res)
+                    else:
+                        neutral_signals.append(res)
 
-                # 關鍵：把已經做過的股票從目標清單中「剃除」
                 target_stocks = [s for s in target_stocks if s not in processed_sids]
                 st.info(f"🔄 讀取備份成功！跳過已完成的 {len(processed_sids)} 檔，剩下 {len(target_stocks)} 檔即將接續掃描...")
             except Exception as e:
                 st.error(f"備份檔讀取失敗，請考慮使用全新掃描: {e}")
         elif analyze_btn:
             st.info("🔄 舊有快取已清除，正在重新向市場獲取最新資料...")
-            # 若是全新掃描，順便清空舊備份，避免下次混淆
             if os.path.exists("backup_temp_results.csv"):
                 os.remove("backup_temp_results.csv")
 
-        # 👈 以下接續原有的時區設定與 fetcher 宣告
         tz_taipei = zoneinfo.ZoneInfo("Asia/Taipei")
         scan_date_str = datetime.now(tz_taipei).strftime('%Y-%m-%d %H:%M')
-        # 🌟 關鍵修復：yfinance 的 end 參數為 Exclusive (不包含該日)，因此必須 +1 天才能正確抓取今日最新收盤資料！
         end_date_str = (datetime.now(tz_taipei) + timedelta(days=1)).strftime('%Y-%m-%d')
         start_date_str = (datetime.now(tz_taipei) - timedelta(days=400)).strftime('%Y-%m-%d')
         fetcher = TaiwanStockDataFetcher(enable_institutional=enable_inst)
         if not enable_inst:
-            st.info("⚡ **【純技術面極速模式運行中】**：已依設定略過三大法人籌碼連線，專注 Kaiser v9.2 K 線型態與均線多空共振，全市場掃描極速進行！")
+            st.info("⚡ **【純技術面極速模式運行中】**：已依設定略過三大法人籌碼連線，專注型態與均線多空共振！")
         elif fetcher.twse_blocked:
-            st.warning("☁️ **【境外雲端主機自動保護已觸發】**：系統偵測到當前伺服器 IP 受台灣證交所防火牆限制 (403 境外阻擋)，已自動啟動「極速熔斷防護」，略過法人連線以確保全市場掃描順暢完成不休眠！")
+            st.warning("☁️ **【境外雲端主機自動保護已觸發】**：系統偵測到境外 IP 受限 (403 阻擋)，已自動啟動極速熔斷防護！")
         else:
-            st.success("🏛️ **【三大法人籌碼矩陣模式啟動】**：已連線證交所 (TWSE) 與櫃買中心 (TPEx)，將自動運算土洋合擊、投信鎖碼與外資持股動能！")
+            st.success("🏛️ **【三大法人籌碼矩陣模式啟動】**：已連線證交所 (TWSE) 與櫃買中心 (TPEx)！")
 
         def process_single_stock(stock_id):
             time.sleep(random.uniform(0.3, 0.7))
@@ -798,7 +699,6 @@ if analyze_btn or resume_btn:
                     
                     market_date_val = str(df.index[-1]).split(' ')[0] if len(df) > 0 else '未知'
                     
-                    # 判斷是否為未啟用或被熔斷環境，避免呈現 0 張造成誤解
                     if not enable_inst:
                         inst_tag = '⚡ 未啟用法人 (純技術面)'
                         foreign_lots = '-'
@@ -818,7 +718,6 @@ if analyze_btn or resume_btn:
                         foreign_lots = int(round(latest.get('Foreign_Buy', 0) / 1000.0)) if 'Foreign_Buy' in latest else 0
                         trust_lots = int(round(latest.get('Trust_Buy', 0) / 1000.0)) if 'Trust_Buy' in latest else 0
 
-                        # 外資持有總張數
                         f_hold_shares = latest.get('Foreign_Hold_Shares', None)
                         if f_hold_shares is not None and not pd.isna(f_hold_shares) and str(f_hold_shares).strip() not in ['None', '', '-']:
                             try: foreign_hold_lots = int(round(float(f_hold_shares) / 1000.0))
@@ -826,7 +725,6 @@ if analyze_btn or resume_btn:
                         else:
                             foreign_hold_lots = '-'
 
-                        # 外資持股率%
                         f_pct_val = latest.get('Foreign_Hold_Pct', None)
                         if f_pct_val is not None and not pd.isna(f_pct_val) and str(f_pct_val).strip() not in ['None', '', '-']:
                             try: f_pct_str = f"{float(f_pct_val):.2f}%"
@@ -834,13 +732,10 @@ if analyze_btn or resume_btn:
                         else:
                             f_pct_str = "-"
 
-                        # 🌟 方案 A：投信波段累積鎖碼張數（近 60 日推估）
                         t_accum_val = latest.get('Trust_60D_Accum', None)
                         if t_accum_val is not None and not pd.isna(t_accum_val) and str(t_accum_val).strip() not in ['None', '', '-']:
-                            try:
-                                trust_accum_val = int(round(float(t_accum_val)))
-                            except:
-                                trust_accum_val = 0
+                            try: trust_accum_val = int(round(float(t_accum_val)))
+                            except: trust_accum_val = 0
                         else:
                             trust_accum_val = trust_lots if trust_lots != 0 else 0
 
@@ -859,6 +754,8 @@ if analyze_btn or resume_btn:
                         '進場策略指引': entry_strat,
                         '最新形態': formatted_signal,
                         '推薦分數': score,
+                        '波段主升位階': str(latest.get('Wave_Position_Tag', '-')),
+                        '季線5日斜率': str(latest.get('MA60_Slope_Tag', '-')),
                         '季線(MA60)': latest['MA60'],
                         '季線之上': "✅" if above_ma60 else "❌",
                         '資料來源': df['Data_Source'].iloc[-1] if 'Data_Source' in df.columns else '未知',
@@ -868,82 +765,70 @@ if analyze_btn or resume_btn:
                         '籌碼套牢狀態': str(latest.get('Supply_Status', '-'))
                     }
             except Exception as e:
-                # 捕捉具體錯誤原因回傳
                 return {"代碼": stock_id, "名稱": stock_name, "狀態": "失敗", "原因": f"程式執行錯誤: {str(e)}"}
 
-            # 若執行到最後都沒有成功進到 return 字典，代表沒抓到資料
             return {"代碼": stock_id, "名稱": stock_name, "狀態": "失敗", "原因": "API無回傳資料或日線不足20天"}
 
-        # 多執行緒併發處理
         all_results = []
         buy_signals = []
         sell_signals = []
+        neutral_signals = []
         
-        import concurrent.futures
-        import pandas as pd
-
         total_stocks = len(target_stocks)
         completed_count = 0
-        BATCH_SIZE = 100  # 設定每 100 檔執行一次暫時存檔
+        BATCH_SIZE = 100
 
-        # 建立前端 UI 佔位符
         progress_bar = st.progress(0)
         status_text = st.empty()
         save_status = st.empty()
         failed_logs = []
         
-        # 啟動多執行緒掃描
-        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+        with ThreadPoolExecutor(max_workers=5) as executor:
             futures = {executor.submit(process_single_stock, sid): sid for sid in target_stocks}
             
-            for future in concurrent.futures.as_completed(futures):
+            for future in as_completed(futures):
                 sid = futures[future]
                 try:
                     res = future.result()
                     if res:
-                        # 🌟 破除黑箱：將失敗紀錄與成功紀錄分流
                         if res.get("狀態") == "失敗":
                             failed_logs.append(res)
                         else:
                             all_results.append(res)
-                            if res.get('推薦分數', 0) > 0:
+                            r_score = int(res.get('推薦分數', 0))
+                            r_sig = str(res.get('最新形態', ''))
+                            if r_score > 0:
                                 buy_signals.append(res)
-                            else:
+                            elif r_score < 0 or '黑K' in r_sig or '跌破' in r_sig:
                                 sell_signals.append(res)
+                            else:
+                                neutral_signals.append(res)
                 except Exception as e:
                     failed_logs.append({"代碼": sid, "狀態": "失敗", "原因": f"執行緒崩潰: {e}"})
-                    print(f"股票 {sid} 處理失敗: {e}")
 
-                # 1. 即時更新進度條 (防止雲端判定閒置而強制中斷)
                 completed_count += 1
                 progress_bar.progress(completed_count / total_stocks)
                 status_text.text(f"🚀 掃描進度 ({completed_count} / {total_stocks})...")
 
-                # 2. 分批存檔機制 (Checkpoint)
                 if completed_count % BATCH_SIZE == 0 or completed_count == total_stocks:
                     if all_results:
                         pd.DataFrame(all_results).to_csv("backup_temp_results.csv", index=False, encoding="utf-8-sig")
                         save_status.success(f"💾 系統存檔點建立：已備份至第 {completed_count} 筆。")
 
-        # 迴圈結束，清除備份提示字樣
         save_status.empty() 
 
-        # 👇 新增：順利完成全部掃描後，自動刪除備份檔，避免下次再跳出警告 👇
         if completed_count == total_stocks and os.path.exists("backup_temp_results.csv"):
             os.remove("backup_temp_results.csv")
 
-        # 【關鍵修復】：根據當前 scan_mode 動態更新正確的 Cache 與 Session State
         curr_csv = CACHE_FILES[scan_mode]
         curr_meta = META_FILES[scan_mode]
         
-        # 1. 取得本次掃描獲取之市場行情基準日
         latest_market_date = "未知交易日"
         if all_results and '行情日期' in all_results[0]:
             latest_market_date = all_results[0]['行情日期']
         elif all_results and len(all_results) > 0:
             latest_market_date = "最新盤後結算"
 
-        # 2. 更新 metadata 時間戳記、數據基準日與失敗日誌
         with open(curr_meta, 'w', encoding='utf-8') as mf:
             scan_market_status = get_market_regime()
             json.dump({
@@ -953,7 +838,6 @@ if analyze_btn or resume_btn:
                 "market_status": scan_market_status
             }, mf, ensure_ascii=False)
 
-        # 3. 依據模式類型寫入快取與更新 Session State (標記 source='fresh')
         if "模式 A" in scan_mode or "模式 D" in scan_mode:
             pd.DataFrame(all_results).to_csv(curr_csv, index=False, encoding="utf-8-sig")
             st.session_state.scan_results[scan_mode] = {
@@ -961,24 +845,27 @@ if analyze_btn or resume_btn:
                 "data": all_results,
                 "date": scan_date_str,
                 "market_data_date": latest_market_date,
-                "source": "fresh",  # 🌟 剛掃描完成標記為全新即時
+                "source": "fresh",
                 "failed_logs": failed_logs,
                 "market_status": scan_market_status
             }
         else:
             buy_df_path = curr_csv.replace(".csv", "_buy.csv")
             sell_df_path = curr_csv.replace(".csv", "_sell.csv")
+            neu_df_path = curr_csv.replace(".csv", "_neutral.csv")
             pd.DataFrame(all_results).to_csv(curr_csv, index=False, encoding="utf-8-sig")
             pd.DataFrame(buy_signals).to_csv(buy_df_path, index=False, encoding="utf-8-sig")
             pd.DataFrame(sell_signals).to_csv(sell_df_path, index=False, encoding="utf-8-sig")
+            pd.DataFrame(neutral_signals).to_csv(neu_df_path, index=False, encoding="utf-8-sig")
             
             st.session_state.scan_results[scan_mode] = {
                 "type": "split",
                 "buy": buy_signals,
                 "sell": sell_signals,
+                "neutral": neutral_signals,
                 "date": scan_date_str,
                 "market_data_date": latest_market_date,
-                "source": "fresh",  # 🌟 剛掃描完成標記為全新即時
+                "source": "fresh",
                 "failed_logs": failed_logs,
                 "market_status": scan_market_status
             }
@@ -989,99 +876,43 @@ if analyze_btn or resume_btn:
 # ==========================================
 # 6. 說明折疊面板與結果呈現
 # ==========================================
-# 🌟 醒目戰術手冊卡片 (大字體、亮橘強調邊框) 🌟
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #EA580C; padding: 14px 18px; border-radius: 8px; margin: 12px 0 8px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.22rem; font-weight: 800; color: #FB923C; display: flex; align-items: center; gap: 8px;">
-        <span>📖 Kaiser 量化交易實戰戰術手冊 (v9.2 旗艦版)</span>
+        <span>📖 Kaiser 量化交易實戰戰術手冊 (v9.9 旗艦版)</span>
     </div>
     <div style="font-size: 0.95rem; color: #CBD5E1; margin-top: 4px;">
-        涵蓋 <b>大底破繭、順勢強攻、多頭吞噬</b> 量化定義，<b>【軌道 A 波段推進 vs 軌道 B 敏捷快打】雙軌實戰進場掛單原則</b>，以及 <b>四大防線嚴格風控紀律</b>。（預設折疊收合，請點擊下方展開詳細研讀）
+        涵蓋 <b>大底破繭、順勢強攻、多頭吞噬</b> 量化定義，<b>【軌道 A 波段推進 vs 軌道 B 敏捷快打】雙軌實戰進場掛單原則</b>，<b>波段主升位階與季線斜率過濾</b>，以及 <b>四大防線嚴格風控紀律</b>。（預設折疊收合，請點擊下方展開詳細研讀）
     </div>
 </div>
 """, unsafe_allow_html=True)
 
 with st.expander("👉 點擊展開／收合【完整實戰戰術手冊與量化規則指南】", expanded=False):
     st.markdown('''
-        ### 🎯 一、 核心型態判讀與實戰戰術指引 (Kaiser v9.2 量化融合戰法)
+        ### 🎯 一、 核心型態判讀與實戰戰術指引 (Kaiser v9.9 量化融合戰法)
+        * 👑 **大底破繭 (長期整理突破)**：40～60 天以上長期橫盤打底（振幅 <= 22%）、月線與季線緊密糾結（<= 4.0%）後，首度帶量長紅突破箱頂第一根！基期極低、籌碼洗淨，期望值最高。
+        * 🚀⚡ **順勢強攻 (突破高點 / 扭轉突破)**：季線之上的攻擊K線，已突破近 20 日高點，或在下降趨勢中出現結構扭轉破底翻起漲。
+        * 🔥 **多頭反轉 (吞噬賣壓)**：季線之上的多頭吞噬，紅K實體完全包覆前日黑K (60至90 分)。
+        * 🔋 **多頭蓄勢 (蓄力中)**：季線之上的量縮內困型態 (母子線，30 分)。大漲後的籌碼沉澱洗盤，主力並未出貨。
+        * ⚠️ **跌破趨勢 (波段停利)**：上升趨勢中，股價收盤實體跌破上升趨勢線，多頭動能告終，獲利了結點。
+        * 💣 **黑K吞噬 (逃命警示)**：長黑K實體完全包覆前日紅K (負分)。多頭防守潰敗，部位果斷停損。
 
     ---
 
-    ### 🚀 二、 【雙軌進場實戰掛單與防守原則】(Dual-Track Execution)
-    * 🚀 **軌道 A：波段推進 (強攻先鋒)**
-      * **適用標的**：Tier 1 權值龍頭（TW50 / 中型100 / 成交金額 >= 3.0 億元）、被動 ETF 重倉股、或大底破繭剛帶量突破之高勝率標的。
-      * **進場掛單機制**：次日 09:30 觀察確認站穩開盤價，於平盤至 +1~2 檔動態試單買進，沿 5MA 抱牢波段。
-      * **防守與停利**：以 10MA 或發動K最低點為波段防守線，破線果斷停損；達波段目標分批停利，保留半數部位博取主升浪。
-    * 🛡️ **軌道 B：敏捷快打 (轉折防守)**
-      * **適用標的**：Tier 2 中小型股、或箱型拉回整理測試支撐之個股。
-      * **進場掛單機制**：**嚴禁早盤追高！** 耐心等待股價回測發動紅K實體 1/2 處分批掛單承接，以最佳風險報酬比切入。
-      * **防守與停利**：以 **發動日攻擊K最低點 (Low)** 為唯一剛性基準線，一旦收盤跌破不抱任何僥倖，果斷停損出場。
-    * ⚠️ **隔日沖防禦軌道 (防被割韭菜)**：
-      * 若個股出現外資短沖或隔日沖主力急拉疑慮，早盤急衝 +5%~+8% 且未漲停鎖死者，**嚴禁追價**！靜待回測防守點守穩後再行評估。
-    
-    ---
-    * 👑 **大底破繭 (長期整理突破)**：40～60 天以上長期橫盤打底（振幅 <= 22%）、月線與季線緊密糾結（<= 4.0%）後，首度帶量長紅突破箱頂第一根！
-      * **💡 核心打底哲學**：**「最好的股票還是要有長期整理，然後剛剛開始突破的股票」**。基期極低、籌碼經數月沉澱洗淨，上方無近期套牢反壓，為波段勝率與期望值最高的頂級起漲點！
-      * 🌟 **v8.3 剛性門檻**：必須同時滿足**「單日成交金額 >= 1.0 億元台幣（破億門檻）」**、**「排除上方 250 天歷史套牢巨量反壓」**與**「週線走平翻揚」**，徹底排除如華經這類未破億之歷史炒作妖股！
-    * 🚫 **上方套牢巨量反壓過濾 (250D)**：前波 250 個交易日（1 整年）內若曾自歷史高點崩跌 > 28% 且上方存在密集歷史套牢山頭，一票否決短線深水區反彈假突破（徹底排除如華經、定穎投控這類高空套牢陷阱）。
-    * 📈 **週K線宏觀趨勢過濾 (Weekly Trend Filter)**：大週期定方向，小週期找買點！凡最新週K收在週 5MA 之下且週 5MA 下彎，或近 4 週自高點急挫 > 8%（如華碩自 1030 見頂下殺），日K出現的任何多頭吞噬一律視為「弱勢反彈」，嚴禁追價！
-    * 🚀⚡ **順勢強攻 (突破高點 / 扭轉突破)**：季線之上的攻擊K線，已突破近 20 日高點，或在下降趨勢中出現結構扭轉。
-      * **戰術定位**：主力表態發動訊號。
-      * **🎯 結構扭轉突破精髓 (CHoCH)**：
-        * ✅ **空方慣性破壞 (破底翻起漲點)**：當股價處於下降趨勢（高點越來越低、低點越來越低），若出現**「伴隨高成交量實體突破前波反彈高點」**，代表空頭結構被徹底瓦解，為多方絕佳起漲轉折進場點！
-        * ✅ **首日橫盤突破**：近 20 日累積漲幅 <= 15%、季線乖離 <= 12% 之「底部/平台橫盤 10 天以上突破第一根」，勝率最高。
-        * ⚠️ **力竭警戒**：若 20 日漲幅已 > 25% 或季線乖離 > 18%，屬高檔力竭出貨風險區，**嚴禁追高**。
-        * 🚫 **雜魚與一日遊排除**：5 日均量需 >= 800 張，當日成交量需 >= 1,200 張，且**成交金額必須 >= 1.0 億元**；排除平時無量、單日突兀暴衝 4 倍之隔日沖雜魚股。
-      * **防守停損點**：以 **發動日攻擊K最低點 (Low)** 為唯一基準線 (破線果斷停損)。
-    * 🔥 **多頭反轉 (吞噬賣壓)**：季線之上的多頭吞噬，紅K實體完全包覆前日黑K (60至90 分)。
-      * **戰術定位**：**高勝率起漲轉折訊號 (大數據實證 T+5 勝率達 70.3%)**。回檔洗盤完畢後的轉折點，買點安全且不易隔日跳水！
-      * 🛡️ **v8.6 防偽與力竭升級**：必須站穩 5MA/20MA、實體漲幅 >= 1.2% 且放量，排除死寂箱型盤整無量交替（亞泥防呆）；並嚴格排除高檔連噴力竭出貨K（近5日漲幅 > 12% 或 20日漲幅 > 20% 一票否決，上海商銀防呆）。
-    * 🔋 **多頭蓄勢 (蓄力中)**：季線之上的量縮內困型態 (母子線，30 分)。
-      * **戰術定位**：大漲後的籌碼沉澱洗盤，主力並未出貨。耐心等待帶量突破母K高點再行追擊。
-    * ⚠️ **跌破趨勢 (波段停利)**：上升趨勢中，股價收盤實體跌破波段拉回低點連線（上升趨勢線），或跌破前波次低點。
-      * **戰術定位**：**⚠️ 核心波段停利精髓**。多頭上升慣性（低點墊高）被跌破，代表多頭動能告終，為波段最佳獲利了結點！
-    * ⏳ **弱勢反彈 (空頭壓制)**：季線之下的無量反彈或內困 (15 分)，或週線走空下之日線假反彈。
-      * **戰術定位**：空頭趨勢逃命波，上方均線下彎反壓沉重，**多單絕對禁止進場**。
-    * 💣 **黑K吞噬 (逃命警示)**：長黑K實體完全包覆前日紅K (負分)。
-      * **戰術定位**：觸發第一道/第三道風控防線，多頭防守潰敗，部位果斷停損或停利結案。
+    ### 🚀 二、 【雙軌進場實戰掛單與防守原則】
+    * 🚀 **軌道 A：波段推進 (強攻先鋒)**：適用 Tier 1 權值龍頭、被動 ETF 重倉股或大底破繭標的。次日 09:30 站穩開盤價，平盤至 +1~2 檔動態試單買進，沿 5MA 抱牢波段。
+    * 🛡️ **軌道 B：敏捷快打 (轉折防守)**：適用 Tier 2 中小型股。嚴禁早盤追高！回測發動紅K實體 1/2 處分批掛單承接，發動K低點為唯一停損基準線。
 
     ---
 
-    ### 🛡️ 三、 大盤環境與風險控管 (Market Regime & Risk Control)
-    * ⚠️ **偏弱震盪／防守提醒**：當台股加權指數 (^TWII) 收盤 **跌破 20MA 月線**，或 **單日長黑重挫 > 1.0%**。
-      * **戰術動作**：**提醒提高防禦意識、控管部位成數**。多空行情皆有獲利機會，此時更應注重選股不選市，嚴格落實防守防線與停損停利，避免過度槓桿與盲目追高！
-    * 🟢 **多頭順風**：指數穩居月線 (20MA) 與季線 (60MA) 之上，順勢操作，落實雙軌選股。
-
-    ---
-
-    ### 🛡️ 四、 實戰買進前置 6 大濾網 (TOP 5 雙軌決選模型)
-    1. 🛑 **短線暴衝與力竭過濾**：近 20 日累積漲幅 > 25.0% 或 短線 5 日急漲 > 20.0% ➔ **一票否決**！
-    2. 📏 **季線乖離過濾**：季線正乖離率 > 18.0% ➔ **全域剛性阻斷 (分數強制歸0，中砂追高防呆)**；高乖離 (14%~18%) 強制加註開盤嚴禁追高警語。
-    3. 🌊 **族群共振加權**：同產業有 2 檔以上同時表態者優先 (TOP 1至TOP 3 必備條件)。
-    4. 📊 **剛性流動性與破億門檻**：5 日均量需 >= 800 張，當日成交量需 >= 1,200 張，**成交金額必須 >= 1.0 億元台幣 (未破億一票否決)**！
-    5. 🚫 **上方 250 天歷史巨量套牢過濾**：過去 1 年內曾自歷史高點大跌逾 28% 且上方存在巨量套牢山頭者 ➔ **一票否決** (排除華經這類妖股)。
-    6. 📈 **週K線宏觀趨勢共振過濾**：週 5MA 走平翻揚、打出週線 Higher Low 雙底者優先 (如強茂、頎邦)；週線高檔下彎走空者 ➔ **一票否決** (排除華碩)。
-    7. ⏰ **T+1 分級掛單深度**：09:30 後以「限價 ROD 單」掛單，50元以下掛 1/2 處，50至100元掛 2/3至3/4 處，百元以上考慮零股。
-
-    ---
-
-    ### 🛡️ 四、 實戰持股四大防線 (v3.1 有狀態出場與防主力洗盤紀律)
-    1. 🛑 **第一道防線：發動點停損 (-3.5% 停損線)** ➔ **以 13:10 尾盤收盤價判定**，實體跌破發動日攻擊K最低點，無條件停損結案。**嚴禁預掛盤中窄幅條件觸價單**，避免被主力開盤 09:05 下影線洗在阿呆谷（鴻準實戰教訓）！
-    2. 📉 **第二道防線：季線 MA60 終極防線** ➔ 實體跌破 60MA 季線，波段趨勢破壞，停損結案。
-    3. 💰 **第三道防線：雙數張階梯移動保本與上升趨勢線防守** ➔ 第 1 張衝高達 +5%~+8% 獲利落袋，**第 2 張「同時」將防守底線上移至「買進平均成本價（保本）」**，絕不允許賺錢單變賠錢單！
-    4. ⏳ **第四道防線：5 日無動能換股 (T+5 硬性執行)** ➔ 納入滿 5 天且損益在 +-2.0% 停滯、分數歸零，**第 5~6 天必須在平盤附近主動換股結案**，嚴禁以未破停損為由盲目續抱，徹底釋放資金！
-
-    ---
-
-    ### 🔥 五、 實戰下單 4 大鐵律
-    1. 🌊 **雙軌平衡配置**：結合低乖離轉折（強茂、頎邦）與首日強攻，寧缺毋濫。
-    2. ⏰ **避開開盤追高與洗盤**：09:00 至 09:30 觀察隔日沖賣壓消化情況，一律於 09:30 至 10:30 以「限價 ROD 單」掛單。
-    3. 🚫 **嚴禁預掛盤中窄幅觸價單**：停損停利一律以 13:10 收盤實體定多空，不被盤中下影線甩轎。
-    4. 🛑 **破攻擊K低點必砍**：收盤若實體跌破發動日最低價，無條件停損結案，絕不凹單、絕不把短線變存股！
+    ### 🛡️ 三、 實戰買進前置 7 大濾網
+    1. 🛑 **短線暴衝與力竭過濾**：近 20 日漲幅 > 25% 或短線急漲過熱扣分懲罰。
+    2. 📏 **季線乖離過熱防呆**：季線正乖離率 > 18.0% 時，扣除 20 分風險折價並明確標註「⚠️ 嚴禁早盤追高，限回測防守」，不再粗暴歸零！
+    3. 🌊 **波段主升位階與季線斜率**：季線 5 日斜率下彎扣 15 分並警示反壓；MACD 水下弱反彈封頂 90 分；水上金叉四線多頭排列加 15 分真主升溢價！
+    4. 🚫 **【博大條款】流動性連續性**：Tier 2 中小型股 5 日均量 < 1,500 張 或 5 日成交金額 < 1.5 億元 ➔ 一票否決！
+    5. 🌊 **族群共振加權**：同產業有 2 檔以上同時表態者優先 (+20 分共振加權)。
     ''')
 
-# 【修正1】加上 '成交量': '{:,}' 來啟用千分位分隔符號
-# 【防呆容錯格式化函式】：徹底解決包含 '未知' 或字串時拋出 ValueError: Cannot specify ',' with 's' 的問題
 def fmt_price(x):
     try:
         if pd.isna(x) or str(x).strip() in ['未知', '-', 'None', '']: return '-'
@@ -1120,6 +951,8 @@ format_dict = {
     '外資持股率%': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '投信波段累積鎖碼張數（近 60 日推估）': fmt_lots,
     '進場策略指引': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
+    '波段主升位階': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
+    '季線5日斜率': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '20日MVWAP': fmt_price,
     '60日套牢AVWAP': fmt_price,
     '籌碼套牢狀態': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
@@ -1127,38 +960,32 @@ format_dict = {
     '推薦分數': fmt_score
 }
 
-# 【修正2】定義期望的欄位顯示順序 (完整呈現進場策略指引、三大法人狀態、MVWAP/AVWAP與籌碼數據)
 desired_cols = [
-    '名稱', '收盤價', '成交量', '最新形態', '進場策略指引', '推薦分數', '三大法人狀態', 
-    '外資買賣(張)', '投信買賣(張)', '外資持股(張)', '外資持股率%', '投信波段累積鎖碼張數（近 60 日推估）',
+    '名稱', '收盤價', '成交量', '最新形態', '進場策略指引', '推薦分數', 
+    '波段主升位階', '季線5日斜率',
+    '三大法人狀態', '外資買賣(張)', '投信買賣(張)', '外資持股(張)', '外資持股率%', 
+    '投信波段累積鎖碼張數（近 60 日推估）',
     '20日MVWAP', '60日套牢AVWAP', '籌碼套牢狀態',
     '季線(MA60)', '季線之上', '資料來源'
 ]
 
 current_cache = st.session_state.scan_results.get(scan_mode, None)
 
-# 👇 破除黑箱：從各模式專屬的保險箱提取失敗日誌 👇
 if current_cache and current_cache.get("failed_logs"):
     with st.expander(f"⚠️ 共有 {len(current_cache['failed_logs'])} 檔股票掃描失敗 (點擊展開查看原因)", expanded=False):
         st.dataframe(pd.DataFrame(current_cache['failed_logs']), width="stretch")
 
 if current_cache:
     scan_time = current_cache.get("date", "未知時間")
-    # 新增這行，將 2026-08-10 19:33 轉換為安全的 2026-08-10_1933
     safe_date = scan_time.replace(":", "").replace(" ", "_")
-        # --- 2026-09-05 新增：與本次掃描時間 100% 同步之大盤環境燈號 ---
     if current_cache and current_cache.get("market_status"):
         m_stat = current_cache["market_status"]
         if m_stat.get("status") == "BEAR_DEFENSE":
-            msg_text = m_stat.get('msg', '')
-            # 相容清理舊快取中的極端用語
-            msg_text = msg_text.replace("！系統啟動「空頭避險開關」，強烈建議今日 100% 空手觀望，強制關閉 TOP 5 追價買單！", "。提醒提高防禦意識、謹慎控管部位成數並嚴設停損，切忌盲目追高；多空皆有獲利機會，精選抗跌強勢標的！")
-            msg_text = msg_text.replace("系統啟動「空頭避險開關」，強烈建議今日 100% 空手觀望，強制關閉 TOP 5 追價買單！", "提醒提高防禦意識、謹慎控管部位成數並嚴設停損，切忌盲目追高；多空皆有獲利機會，精選抗跌強勢標的！")
-            st.warning(f"⚠️ **【大盤環境提醒：震盪偏弱・審慎操作】** {msg_text}")
+            st.warning(f"⚠️ **【大盤環境提醒：震盪偏弱・審慎操作】** {m_stat.get('msg', '')}")
         elif m_stat.get("status") == "BULL_NORMAL":
-            st.success(f"🟢 **【大盤環境：多頭順風】** {m_stat.get('msg')}")
+            st.success(f"🟢 **【大盤環境：多頭順風】** {m_stat.get('msg', '')}")
         else:
-            st.warning(f"🟡 **【大盤環境：震盪整理】** {m_stat.get('msg')}")
+            st.warning(f"🟡 **【大盤環境：震盪整理】** {m_stat.get('msg', '')}")
 
     is_fresh = current_cache.get("source") == "fresh"
     market_data_date = current_cache.get("market_data_date", "最新交易日")
@@ -1168,7 +995,6 @@ if current_cache:
     else:
         st.info(f"📁 **【已自動載入歷史快取】** ｜ 存檔掃描時間：`{scan_time}` ｜ 市場數據基準日：`{market_data_date} 盤後結算`")
     
-    # 🌟 動態判斷當前快取是否有法人數據，給出精準評分提示 🌟
     first_inst_tag = ''
     if current_cache.get('data'):
         first_inst_tag = str(current_cache['data'][0].get('三大法人狀態', ''))
@@ -1178,25 +1004,21 @@ if current_cache:
     is_pure_tech_mode = ('未啟用' in first_inst_tag) or ('境外受限' in first_inst_tag) or (not enable_inst)
     
     if is_pure_tech_mode:
-        st.info("💡 **【評分標準提示：純技術面模式】** 目前推薦分數為 **100% 純技術面基底分數**（大底破繭 120分、突破 100分、吞噬 75分），**未包含三大法人籌碼加成 (±10~20分)**。法人相關欄位標記為未啟用。若需作為明日實盤下單決策，請以 **本機環境 17:00 後之完整法人掃描數據** 為最終依據！")
+        st.info("💡 **【評分標準提示：純技術面模式】** 目前推薦分數為 **100% 純技術面基底分數**，**未包含三大法人籌碼加成 (±10~20分)**。若需作為明日實盤下單決策，請以 **本機環境 17:00 後之完整法人掃描數據** 為最終依據！")
     else:
-        st.success("💡 **【評分標準提示：三大法人籌碼矩陣模式】** 目前推薦分數已整合 **「技術面型態分 ＋ 三大法人動能加減分 (最高 +20分 / 最低 -20分)」**。若個股具備土洋合擊 (+20分) 或投信鎖碼 (+15分)，將優先於榜單拔得頭籌！")
+        st.success("💡 **【評分標準提示：三大法人籌碼矩陣模式】** 目前推薦分數已整合 **「技術面型態分 ＋ 三大法人動能加減分 (最高 +20分 / 最低 -20分)」**。土洋合擊 (+20分) 或投信鎖碼 (+15分) 標的將享有動能加權！")
 
     if current_cache["type"] == "single":
         st.subheader(f"📋 {scan_mode.split('：')[0]} 掃描結果 (完整列出)")
-        st.caption("💡 **法人籌碼數據權威說明**：依主管機關法規，『外資持股張數』與『外資持股率%』每日由證交所/櫃買中心依法公布；『投信』官方每日僅公告買賣超張數，未公開持股庫存總量，本系統特別實裝『投信波段累積鎖碼張數（近 60 日推估）』，以近一季（60 個交易日）波段實質淨買賣超滾動累計，精準量化投信最新季底作帳與認養動能！")
         data_list = current_cache["data"]
         if data_list:
             df_out = pd.DataFrame(data_list).set_index('代碼')
-            # 兼容舊快取欄位遷移
             if '投信持股(張)' in df_out.columns and '投信波段累積鎖碼張數（近 60 日推估）' not in df_out.columns:
                 df_out['投信波段累積鎖碼張數（近 60 日推估）'] = df_out['投信持股(張)'].replace('官方未公開*', '0')
-            # 【修正3】強制套用欄位順序
             df_out = df_out.reindex(columns=desired_cols, fill_value='未知')
             styled_out = df_out.style.format(format_dict).apply(highlight_signals, axis=1)
             st.dataframe(styled_out, width="stretch")
 
-            # 👇 新增以下程式碼：自訂下載按鈕
             csv_data = df_out.to_csv(index=True).encode('utf-8-sig')
             st.download_button(
                 label="📥 下載完整清單 (CSV)",
@@ -1205,24 +1027,21 @@ if current_cache:
                 mime="text/csv",
                 key="download_single"
             )
-            
         else:
             st.info("尚無資料。")
     else:
         col1, col2 = st.columns(2)
         with col1:
-            st.subheader(f"🟩 今日強勢買進與蓄勢訊號")
-            buy_list = current_cache["buy"]
+            st.subheader(f"🟩 今日強勢買進與續抱清單 (共 {len(current_cache.get('buy', []))} 檔)")
+            buy_list = current_cache.get("buy", [])
             if buy_list:
                 df_buy = pd.DataFrame(buy_list).set_index('代碼')
                 if '投信持股(張)' in df_buy.columns and '投信波段累積鎖碼張數（近 60 日推估）' not in df_buy.columns:
                     df_buy['投信波段累積鎖碼張數（近 60 日推估）'] = df_buy['投信持股(張)'].replace('官方未公開*', '0')
-                # 【修正3】強制套用欄位順序
                 df_buy = df_buy.reindex(columns=desired_cols, fill_value='未知')
                 styled_buy = df_buy.style.format(format_dict).apply(highlight_signals, axis=1)
                 st.dataframe(styled_buy, width="stretch")
 
-                # 👇 新增以下程式碼：買進清單專屬下載
                 csv_buy = df_buy.to_csv(index=True).encode('utf-8-sig')
                 st.download_button(
                     label="🟩 下載強勢買進清單 (CSV)",
@@ -1231,30 +1050,50 @@ if current_cache:
                     mime="text/csv",
                     key="download_buy"
                 )
-            
             else:
-                st.info("尚無強勢股票紀錄。")
+                st.info("今日尚無強勢買進股票紀錄。")
                 
         with col2:
-            st.subheader(f"🟥 今日弱勢與警戒清單")
-            sell_list = current_cache["sell"]
+            st.subheader(f"🟥 今日風控警戒與停損賣出 (共 {len(current_cache.get('sell', []))} 檔)")
+            st.caption("⚠️ **剛性風控名單**：僅列出實質觸發『黑K吞噬』、『跌破上升趨勢線』或『推薦分數為負分』之轉弱標的！")
+            sell_list = current_cache.get("sell", [])
             if sell_list:
                 df_sell = pd.DataFrame(sell_list).set_index('代碼')
                 if '投信持股(張)' in df_sell.columns and '投信波段累積鎖碼張數（近 60 日推估）' not in df_sell.columns:
                     df_sell['投信波段累積鎖碼張數（近 60 日推估）'] = df_sell['投信持股(張)'].replace('官方未公開*', '0')
-                # 【修正3】強制套用欄位順序
                 df_sell = df_sell.reindex(columns=desired_cols, fill_value='未知')
                 styled_sell = df_sell.style.format(format_dict).apply(highlight_signals, axis=1)
                 st.dataframe(styled_sell, width="stretch")
 
-                # 👇 新增以下程式碼：警戒清單專屬下載
                 csv_sell = df_sell.to_csv(index=True).encode('utf-8-sig')
                 st.download_button(
-                    label="🟥 下載弱勢警戒清單 (CSV)",
+                    label="🟥 下載風控警戒清單 (CSV)",
                     data=csv_sell,
                     file_name=f"警戒賣出_{safe_date}.csv",
                     mime="text/csv",
                     key="download_sell"
+                )
+            else:
+                st.success("🟢 今日無觸發實質出貨或破線賣出訊號之標的！")
+        
+        neu_list = current_cache.get("neutral", [])
+        if neu_list:
+            with st.expander(f"⚪ 今日無明顯型態／觀望整理清單 (共 {len(neu_list)} 檔，點擊展開)", expanded=False):
+                st.caption("💡 此清單為今日無量、無突破、無破線或處於箱型整理之標的 (推薦分數 = 0)。獨立分流，絕不混入賣出名單！")
+                df_neu = pd.DataFrame(neu_list).set_index('代碼')
+                if '投信持股(張)' in df_neu.columns and '投信波段累積鎖碼張數（近 60 日推估）' not in df_neu.columns:
+                    df_neu['投信波段累積鎖碼張數（近 60 日推估）'] = df_neu['投信持股(張)'].replace('官方未公開*', '0')
+                df_neu = df_neu.reindex(columns=desired_cols, fill_value='未知')
+                styled_neu = df_neu.style.format(format_dict).apply(highlight_signals, axis=1)
+                st.dataframe(styled_neu, width="stretch")
+
+                csv_neu = df_neu.to_csv(index=True).encode('utf-8-sig')
+                st.download_button(
+                    label="⚪ 下載觀望整理清單 (CSV)",
+                    data=csv_neu,
+                    file_name=f"觀望整理_{safe_date}.csv",
+                    mime="text/csv",
+                    key="download_neutral"
                 )
                 
 else:

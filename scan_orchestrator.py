@@ -32,6 +32,9 @@ class TaiwanStockDataFetcher:
         self.twse_blocked = False
         self.finmind_blocked = False
         self.finmind_fail_count = 0
+        self.official_quotes = {}
+        self.official_quotes_date = None
+        self.official_quotes_loaded = False
         
         # 雲端境外 IP 探針檢測
         if not self.enable_institutional:
@@ -59,6 +62,180 @@ class TaiwanStockDataFetcher:
             self.twse_blocked = True
             logger.warning(f"⚡ 證交所 API 連線探針逾時或受限 ({e})！已自動啟動【雲端極速熔斷】：略過法人 API 查詢，保障全市場掃描極速完成！")
     
+
+    def load_official_latest_quotes(self):
+        """
+        🌟 雙核校正核心：從 TWSE (MI_INDEX) 與 TPEx (stk_quote_result) 預載全市場最新單日官方收盤行情。
+        只消耗 2 次 HTTP 請求 (耗時約 0.5~1 秒)，取得全市場最新真實開高低收成交量與官方日期，
+        專門用於自動校正/補齊 Yahoo Finance 在連假前夕或盤後延遲時缺漏的最新 K 棒！
+        """
+        if self.twse_blocked:
+            logger.info("境外 IP 阻擋或未啟用法人，略過官方收盤大表預載。")
+            return {}
+        if self.official_quotes_loaded and self.official_quotes:
+            return self.official_quotes
+
+        import zoneinfo
+        tz_taipei = zoneinfo.ZoneInfo("Asia/Taipei")
+        now_tpe = datetime.now(tz_taipei)
+
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Accept': 'application/json, text/plain, */*',
+        }
+        session = requests.Session()
+        session.trust_env = False
+
+        quotes = {}
+        detected_date = None
+
+        # 1. 抓取 TWSE (上市) 全市場收盤大表
+        twse_candidates = [
+            'https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?response=json&type=ALLBUT0999',
+            f'https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?response=json&date={now_tpe.strftime("%Y%m%d")}&type=ALLBUT0999'
+        ]
+        prev_day = now_tpe - timedelta(days=1)
+        while prev_day.weekday() >= 5:
+            prev_day -= timedelta(days=1)
+        twse_candidates.append(f'https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?response=json&date={prev_day.strftime("%Y%m%d")}&type=ALLBUT0999')
+
+        for url_twse in twse_candidates:
+            try:
+                resp = session.get(url_twse, headers=headers, timeout=12)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    if data.get('stat') != 'OK' and 'OK' not in str(data.get('stat', '')):
+                        continue
+                    raw_date = str(data.get('date', '')).strip()
+                    if raw_date and len(raw_date) == 8:
+                        detected_date = f"{raw_date[:4]}-{raw_date[4:6]}-{raw_date[6:]}"
+
+                    tables = data.get('tables', [])
+                    twse_parsed = 0
+                    for tbl in tables:
+                        if not isinstance(tbl, dict): continue
+                        fields = tbl.get('fields', [])
+                        rows = tbl.get('data', [])
+                        if any('證券代號' in str(f) for f in fields) and any('收盤價' in str(f) for f in fields):
+                            sid_idx = next(i for i, f in enumerate(fields) if '證券代號' in str(f))
+                            open_idx = next((i for i, f in enumerate(fields) if '開盤價' in str(f)), -1)
+                            high_idx = next((i for i, f in enumerate(fields) if '最高價' in str(f)), -1)
+                            low_idx = next((i for i, f in enumerate(fields) if '最低價' in str(f)), -1)
+                            close_idx = next((i for i, f in enumerate(fields) if '收盤價' in str(f)), -1)
+                            vol_idx = next((i for i, f in enumerate(fields) if '成交股數' in str(f)), -1)
+
+                            for row in rows:
+                                if not row or len(row) <= max(sid_idx, close_idx): continue
+                                sid = str(row[sid_idx]).strip()
+                                if not (sid.isdigit() or (len(sid) >= 4 and sid[:4].isdigit())): continue
+
+                                c_str = str(row[close_idx]).replace(',', '').strip()
+                                if not c_str or c_str in ['--', '-', 'nan', 'None']: continue
+                                try:
+                                    close_p = float(c_str)
+                                    o_str = str(row[open_idx]).replace(',', '').strip() if open_idx >= 0 else ''
+                                    open_p = float(o_str) if o_str and o_str not in ['--', '-', 'nan'] else close_p
+
+                                    h_str = str(row[high_idx]).replace(',', '').strip() if high_idx >= 0 else ''
+                                    high_p = float(h_str) if h_str and h_str not in ['--', '-', 'nan'] else max(open_p, close_p)
+
+                                    l_str = str(row[low_idx]).replace(',', '').strip() if low_idx >= 0 else ''
+                                    low_p = float(l_str) if l_str and l_str not in ['--', '-', 'nan'] else min(open_p, close_p)
+
+                                    v_str = str(row[vol_idx]).replace(',', '').strip() if vol_idx >= 0 else ''
+                                    vol = int(float(v_str)) if v_str and v_str not in ['--', '-', 'nan'] else 0
+
+                                    quotes[sid] = {
+                                        'date': detected_date,
+                                        'Open': open_p,
+                                        'High': high_p,
+                                        'Low': low_p,
+                                        'Close': close_p,
+                                        'Volume': vol,
+                                        'source': 'TWSE官方校正'
+                                    }
+                                    twse_parsed += 1
+                                except Exception:
+                                    pass
+                    if twse_parsed > 100:
+                        break
+            except Exception as e:
+                logger.debug(f"TWSE MI_INDEX 預載失敗 ({url_twse}): {e}")
+
+        # 2. 抓取 TPEx (上櫃) 全市場收盤大表
+        tpex_candidates = [
+            'https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw',
+            f'https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw&d={now_tpe.strftime("%Y%m%d")}&stkno=',
+            f'https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw&d={prev_day.strftime("%Y%m%d")}&stkno='
+        ]
+
+        for url_tpex in tpex_candidates:
+            try:
+                resp_tpex = session.get(url_tpex, headers=headers, timeout=12)
+                if resp_tpex.status_code == 200:
+                    data_tpex = resp_tpex.json()
+                    tpex_date_raw = str(data_tpex.get('date', '')).strip()
+                    if not detected_date and tpex_date_raw and len(tpex_date_raw) == 8:
+                        detected_date = f"{tpex_date_raw[:4]}-{tpex_date_raw[4:6]}-{tpex_date_raw[6:]}"
+
+                    tpex_tables = data_tpex.get('tables', [])
+                    tpex_parsed = 0
+                    for tbl in tpex_tables:
+                        if not isinstance(tbl, dict): continue
+                        fields = tbl.get('fields', [])
+                        rows = tbl.get('data', [])
+                        if any('代號' in str(f) for f in fields) and any('收盤' in str(f) for f in fields):
+                            sid_idx = next(i for i, f in enumerate(fields) if '代號' in str(f))
+                            close_idx = next((i for i, f in enumerate(fields) if '收盤' in str(f)), -1)
+                            open_idx = next((i for i, f in enumerate(fields) if '開盤' in str(f)), -1)
+                            high_idx = next((i for i, f in enumerate(fields) if '最高' in str(f)), -1)
+                            low_idx = next((i for i, f in enumerate(fields) if '最低' in str(f)), -1)
+                            vol_idx = next((i for i, f in enumerate(fields) if '成交股數' in str(f)), -1)
+
+                            for row in rows:
+                                if not row or len(row) <= max(sid_idx, close_idx): continue
+                                sid = str(row[sid_idx]).strip()
+                                if not (sid.isdigit() or (len(sid) >= 4 and sid[:4].isdigit())): continue
+
+                                c_str = str(row[close_idx]).replace(',', '').strip()
+                                if not c_str or c_str in ['--', '-', 'nan', 'None']: continue
+                                try:
+                                    close_p = float(c_str)
+                                    o_str = str(row[open_idx]).replace(',', '').strip() if open_idx >= 0 else ''
+                                    open_p = float(o_str) if o_str and o_str not in ['--', '-', 'nan'] else close_p
+
+                                    h_str = str(row[high_idx]).replace(',', '').strip() if high_idx >= 0 else ''
+                                    high_p = float(h_str) if h_str and h_str not in ['--', '-', 'nan'] else max(open_p, close_p)
+
+                                    l_str = str(row[low_idx]).replace(',', '').strip() if low_idx >= 0 else ''
+                                    low_p = float(l_str) if l_str and l_str not in ['--', '-', 'nan'] else min(open_p, close_p)
+
+                                    v_str = str(row[vol_idx]).replace(',', '').strip() if vol_idx >= 0 else ''
+                                    vol = int(float(v_str)) if v_str and v_str not in ['--', '-', 'nan'] else 0
+
+                                    quotes[sid] = {
+                                        'date': detected_date,
+                                        'Open': open_p,
+                                        'High': high_p,
+                                        'Low': low_p,
+                                        'Close': close_p,
+                                        'Volume': vol,
+                                        'source': 'TPEx官方校正'
+                                    }
+                                    tpex_parsed += 1
+                                except Exception:
+                                    pass
+                    if tpex_parsed > 100:
+                        break
+            except Exception as e:
+                logger.debug(f"TPEx stk_quote_result 預載失敗 ({url_tpex}): {e}")
+
+        self.official_quotes = quotes
+        self.official_quotes_date = detected_date
+        self.official_quotes_loaded = True
+        logger.info(f"🏛️ 官方全市場最新收盤行情預載完畢！基準日：{detected_date}，共載入 {len(quotes)} 檔標的")
+        return self.official_quotes
+
     def get_taiwan_stock_list(self):
         """優先從公開市場資料來源組建台股清單，無法取得時才使用備用清單。"""
         try:
@@ -384,6 +561,34 @@ class TaiwanStockDataFetcher:
             
             if len(df) < 20:
                 return pd.DataFrame()
+
+            # 🌟 官方數據雙核自動校正 (Auto-Patch Stale Bar) 🌟
+            # 若 Yahoo 歷史日線最後一根日期落後於官方最新交易日，自動以官方大表補齊最後一根收盤 K 棒！
+            if not self.official_quotes_loaded and not self.twse_blocked:
+                try:
+                    self.load_official_latest_quotes()
+                except Exception as e:
+                    logger.debug(f"動態加載官方行情失敗: {e}")
+
+            if not df.empty and self.official_quotes_date:
+                try:
+                    last_bar_date = df.index[-1].strftime('%Y-%m-%d')
+                    if last_bar_date < self.official_quotes_date:
+                        official_bar = self.official_quotes.get(stock_id)
+                        if official_bar:
+                            new_ts = pd.Timestamp(self.official_quotes_date, tz=df.index.tz if hasattr(df.index, "tz") else None)
+                            new_row = pd.DataFrame([{
+                                'Open': official_bar['Open'],
+                                'High': official_bar['High'],
+                                'Low': official_bar['Low'],
+                                'Close': official_bar['Close'],
+                                'Volume': official_bar['Volume'],
+                                'Data_Source': official_bar['source']
+                            }], index=[new_ts])
+                            df = pd.concat([df, new_row])
+                            logger.info(f"⚡ [{stock_id}] 成功套用官方最新行情雙核校正！({last_bar_date} ➔ {self.official_quotes_date} 收盤價: {official_bar['Close']})")
+                except Exception as e:
+                    logger.debug(f"雙核校正追加官方行情至 {stock_id} 失敗: {e}")
 
             df['Foreign_Buy'] = 0
             df['Trust_Buy'] = 0

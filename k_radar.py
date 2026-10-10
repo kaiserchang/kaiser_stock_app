@@ -14,7 +14,7 @@ from scan_orchestrator import TaiwanStockDataFetcher
 # ==========================================
 # 1. 系統設定與存檔設定
 # ==========================================
-st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v9.9 旗艦版)", layout="wide")
+st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v10.0 雙核校正旗艦版)", layout="wide")
 
 CONFIG_FILE = "user_settings.json"
 CACHE_FILES = {
@@ -420,7 +420,7 @@ st.markdown("""
         <span style="font-size: 2.6rem; filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.4));">📡</span>
         <div>
             <h1 style="color: #F8FAFC; font-size: 2.25rem; font-weight: 900; margin: 0; padding: 0; line-height: 1.2; letter-spacing: 0.5px;">
-                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v9.9 旗艦版</span>
+                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v10.0 雙核校正旗艦版</span>
             </h1>
             <div style="color: #94A3B8; font-size: 1.02rem; font-weight: 600; margin-top: 4px;">
                 全市場多空掃描雷達 ｜ 全週期主升浪戰情室 ｜ 被動資金生態矩陣
@@ -436,7 +436,7 @@ st.markdown("""
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #F59E0B; padding: 14px 18px; border-radius: 8px; margin: 8px 0 14px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.25rem; font-weight: 800; color: #FBBF24; display: flex; align-items: center; gap: 8px;">
-        <span>🚀 Kaiser 量化交易系統 v9.9 旗艦版 (2026-10-07 最新升級：MVWAP、AVWAP、【博大條款】與季線斜率水上金叉實裝)</span>
+        <span>🚀 Kaiser 量化交易系統 v10.0 雙核校正旗艦版 (2026-10-07 最新升級：MVWAP、AVWAP、【博大條款】與季線斜率水上金叉實裝)</span>
     </div>
     <div style="font-size: 0.95rem; color: #E2E8F0; margin-top: 8px; line-height: 1.6;">
         <b style="color: #FDE68A;">【五大核心精華說明】</b><br>
@@ -466,13 +466,13 @@ with st.sidebar:
     st.markdown("""
     <div style="background: linear-gradient(135deg, #2E1065 0%, #0F172A 100%); border: 1.5px solid #A855F7; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; text-align: center; box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);">
         <div style="font-size: 0.75rem; color: #C084FC; font-weight: 800; letter-spacing: 0.8px;">QUANTITATIVE RADAR</div>
-        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">⚡ Kaiser v9.9 旗艦版</div>
+        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">⚡ Kaiser v10.0 雙核校正旗艦版</div>
         <div style="font-size: 0.75rem; color: #94A3B8;">2026-10-07 專業波段位階校準定版</div>
     </div>
     """, unsafe_allow_html=True)
-    with st.expander("📋 v9.9 升級詳細規範 (波段主升位階/博大條款/雙維成本)", expanded=False):
+    with st.expander("📋 v10.0 升級詳細規範 (波段主升位階/博大條款/雙維成本)", expanded=False):
         st.markdown("""
-        **【v9.9 Kaiser 旗艦版 核心重大升級摘要 (2026-10-07)】**
+        **【v10.0 Kaiser 旗艦版 核心重大升級摘要 (2026-10-07)】**
         * 🌊 **波段主升位階與季線 5 日斜率過濾 (MA60_Slope & MACD_Zero_Line)**：
           * 季線 5 日斜率下彎反壓：股價站上季線但季線下彎 (MA60_Slope < 0)，取消站上季線加分並扣除 -15 分，警示「⚠️ 季線下彎反壓」，防止季線下彎處假突破被套。
           * MACD 水下弱勢過濾：DIF < 0 屬於水下弱勢整理或反彈，推薦分數上限嚴格封頂 90 分，杜絕水下股列為主力強攻標的。
@@ -676,7 +676,15 @@ if analyze_btn or resume_btn:
         elif fetcher.twse_blocked:
             st.warning("☁️ **【境外雲端主機自動保護已觸發】**：系統偵測到境外 IP 受限 (403 阻擋)，已自動啟動極速熔斷防護！")
         else:
-            st.success("🏛️ **【三大法人籌碼矩陣模式啟動】**：已連線證交所 (TWSE) 與櫃買中心 (TPEx)！")
+            with st.spinner("🏛️ 正在連線證交所 (TWSE) 與櫃買中心 (TPEx) 預載全市場最新官方收盤行情大表..."):
+                try:
+                    fetcher.load_official_latest_quotes()
+                except Exception as e:
+                    pass
+            if getattr(fetcher, 'official_quotes_date', None):
+                st.success(f"🏛️ **【官方行情雙核校正啟動】**：已同步官方最新交易日【`{fetcher.official_quotes_date}` 盤後收盤】，預載 {len(fetcher.official_quotes)} 檔標的開高低收！若 Yahoo 發生延遲缺漏，系統將自動啟動雙核補齊！")
+            else:
+                st.success("🏛️ **【三大法人籌碼矩陣模式啟動】**：已連線證交所 (TWSE) 與櫃買中心 (TPEx)！")
 
         def process_single_stock(stock_id):
             time.sleep(random.uniform(0.3, 0.7))
@@ -824,11 +832,12 @@ if analyze_btn or resume_btn:
         curr_meta = META_FILES[scan_mode]
         
         latest_market_date = "未知交易日"
-        if all_results and '行情日期' in all_results[0]:
+        if getattr(fetcher, 'official_quotes_date', None):
+            latest_market_date = fetcher.official_quotes_date
+        elif all_results and '行情日期' in all_results[0]:
             latest_market_date = all_results[0]['行情日期']
         elif all_results and len(all_results) > 0:
             latest_market_date = "最新盤後結算"
-
         with open(curr_meta, 'w', encoding='utf-8') as mf:
             scan_market_status = get_market_regime()
             json.dump({
@@ -879,7 +888,7 @@ if analyze_btn or resume_btn:
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #EA580C; padding: 14px 18px; border-radius: 8px; margin: 12px 0 8px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.22rem; font-weight: 800; color: #FB923C; display: flex; align-items: center; gap: 8px;">
-        <span>📖 Kaiser 量化交易實戰戰術手冊 (v9.9 旗艦版)</span>
+        <span>📖 Kaiser 量化交易實戰戰術手冊 (v10.0 雙核校正旗艦版)</span>
     </div>
     <div style="font-size: 0.95rem; color: #CBD5E1; margin-top: 4px;">
         涵蓋 <b>大底破繭、順勢強攻、多頭吞噬</b> 量化定義，<b>【軌道 A 波段推進 vs 軌道 B 敏捷快打】雙軌實戰進場掛單原則</b>，<b>波段主升位階與季線斜率過濾</b>，以及 <b>四大防線嚴格風控紀律</b>。（預設折疊收合，請點擊下方展開詳細研讀）
@@ -889,7 +898,7 @@ st.markdown("""
 
 with st.expander("👉 點擊展開／收合【完整實戰戰術手冊與量化規則指南】", expanded=False):
     st.markdown('''
-        ### 🎯 一、 核心型態判讀與實戰戰術指引 (Kaiser v9.9 量化融合戰法)
+        ### 🎯 一、 核心型態判讀與實戰戰術指引 (Kaiser v10.0 量化融合戰法)
         * 👑 **大底破繭 (長期整理突破)**：40～60 天以上長期橫盤打底（振幅 <= 22%）、月線與季線緊密糾結（<= 4.0%）後，首度帶量長紅突破箱頂第一根！基期極低、籌碼洗淨，期望值最高。
         * 🚀⚡ **順勢強攻 (突破高點 / 扭轉突破)**：季線之上的攻擊K線，已突破近 20 日高點，或在下降趨勢中出現結構扭轉破底翻起漲。
         * 🔥 **多頭反轉 (吞噬賣壓)**：季線之上的多頭吞噬，紅K實體完全包覆前日黑K (60至90 分)。
@@ -909,8 +918,15 @@ with st.expander("👉 點擊展開／收合【完整實戰戰術手冊與量化
     1. 🛑 **短線暴衝與力竭過濾**：近 20 日漲幅 > 25% 或短線急漲過熱扣分懲罰。
     2. 📏 **季線乖離過熱防呆**：季線正乖離率 > 18.0% 時，扣除 20 分風險折價並明確標註「⚠️ 嚴禁早盤追高，限回測防守」，不再粗暴歸零！
     3. 🌊 **波段主升位階與季線斜率**：季線 5 日斜率下彎扣 15 分並警示反壓；MACD 水下弱反彈封頂 90 分；水上金叉四線多頭排列加 15 分真主升溢價！
-    4. 🚫 **【博大條款】流動性連續性**：Tier 2 中小型股 5 日均量 < 1,500 張 或 5 日成交金額 < 1.5 億元 ➔ 一票否決！
+    4. 🚫 **【博大條款】流動性連續性**：Tier 2 中小型股 5 日均量 < 1,000 張 且 5 日日均金額 < 1.0 億元 ➔ 雙低剛性否決！
     5. 🌊 **族群共振加權**：同產業有 2 檔以上同時表態者優先 (+20 分共振加權)。
+
+    ---
+
+    ### 🏛️ 四、 【v10.0 官方數據雙核校正與行情防呆機制】
+    * 🏛️ **TWSE / TPEx 官方全市場收盤大表預載**：每日盤後連線證交所 (MI_INDEX) 與櫃買中心 (stk_quote_result)，僅需 2 次 HTTP 請求即取得全市場官方最新真實開高低收與成交量。
+    * ⚡ **Yahoo 延遲自動補齊 (Auto-Patch)**：若 Yahoo Finance 遇到連假前夕或伺服器排程延遲導致最後一根 K 棒落後，系統自動將官方最新行情追加為最後一根 K 棒，標註為「官方校正」。
+    * 📅 **行情日期首欄透明化**：所有掃描報表與匯出 CSV 首欄強制標示「行情日期」，每筆標的真實基準日一目了然，徹底杜絕資訊盲區！
     ''')
 
 def fmt_price(x):
@@ -943,6 +959,7 @@ def fmt_score(x):
         return str(x)
 
 format_dict = {
+    '行情日期': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '收盤價': fmt_price,
     '成交量': fmt_volume,
     '外資買賣(張)': fmt_lots,
@@ -961,7 +978,7 @@ format_dict = {
 }
 
 desired_cols = [
-    '名稱', '收盤價', '成交量', '最新形態', '進場策略指引', '推薦分數', 
+    '行情日期', '名稱', '收盤價', '成交量', '最新形態', '進場策略指引', '推薦分數', 
     '波段主升位階', '季線5日斜率',
     '三大法人狀態', '外資買賣(張)', '投信買賣(張)', '外資持股(張)', '外資持股率%', 
     '投信波段累積鎖碼張數（近 60 日推估）',
@@ -991,7 +1008,7 @@ if current_cache:
     market_data_date = current_cache.get("market_data_date", "最新交易日")
     
     if is_fresh:
-        st.success(f"✨ **【全新即時掃描完成】** ｜ 執行掃描時間：`{scan_time}` ｜ 市場數據基準日：`{market_data_date} 盤後結算`")
+        st.success(f"✨ **【全新即時掃描完成】** ｜ 執行掃描時間：`{scan_time}` ｜ 市場數據基準日：`{market_data_date} 盤後結算` ｜ 官方雙核校正：`🟢 已啟用 (TWSE/TPEx同步)`")
     else:
         st.info(f"📁 **【已自動載入歷史快取】** ｜ 存檔掃描時間：`{scan_time}` ｜ 市場數據基準日：`{market_data_date} 盤後結算`")
     

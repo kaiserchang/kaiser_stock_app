@@ -14,7 +14,7 @@ from scan_orchestrator import TaiwanStockDataFetcher
 # ==========================================
 # 1. 系統設定與存檔設定
 # ==========================================
-st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v10.0 雙核校正旗艦版)", layout="wide")
+st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v10.9 三維冤魂隔離與語意同步旗艦版)", layout="wide")
 
 CONFIG_FILE = "user_settings.json"
 CACHE_FILES = {
@@ -82,12 +82,21 @@ def load_all_stocks_for_dropdown():
     return list(dict.fromkeys(all_options)), mapping
 
 def get_formatted_signal(score, signal, above_ma60):
-    if signal == '大底破繭 (長期整理突破)':
-        return "👑 大底破繭 (長期整理突破)"
+    # 🌟 v10.9 四態語意同步：型態名稱與推薦分數 100% 嚴格對齊，杜絕 0 分顯示順勢強攻之矛盾
+    if signal == '衝高受阻 (長上影線反壓)':
+        return "⚠️ 衝高受阻 (長上影線反壓)"
     elif signal == '跌破上升趨勢線':
         return "⚠️ 跌破趨勢 (波段停利)"
     elif signal == '黑K吞噬' or score < 0:
         return "💣 黑K吞噬 (逃命警示)"
+    elif score == 0:
+        return "➖ 無明顯型態"
+    elif signal == '挑戰前高 (上方具歷史套牢反壓)':
+        return "⚡ 挑戰前高 (上方具歷史套牢反壓)"
+    elif signal == '多頭蓄勢 (突破後回測支撐)':
+        return "🔋 多頭蓄勢 (突破後回測支撐)"
+    elif signal == '大底破繭 (長期整理突破)':
+        return "👑 大底破繭 (長期整理突破)"
     elif signal == '攻擊K線 (扭轉突破)':
         return "⚡ 順勢強攻 (扭轉突破)"
     elif signal == '攻擊K線' or score >= 100:
@@ -436,7 +445,7 @@ st.markdown("""
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #F59E0B; padding: 14px 18px; border-radius: 8px; margin: 8px 0 14px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.25rem; font-weight: 800; color: #FBBF24; display: flex; align-items: center; gap: 8px;">
-        <span>🚀 Kaiser 量化交易系統 v10.0 雙核校正旗艦版 (2026-10-07 最新升級：MVWAP、AVWAP、【博大條款】與季線斜率水上金叉實裝)</span>
+        <span>🚀 Kaiser 量化交易系統 v10.9 旗艦版 (2026-10-14 最新升級：【萬海條款】三維歷史冤魂隔離、避雷針過濾與近5日突破回測保護)</span>
     </div>
     <div style="font-size: 0.95rem; color: #E2E8F0; margin-top: 8px; line-height: 1.6;">
         <b style="color: #FDE68A;">【五大核心精華說明】</b><br>
@@ -470,9 +479,20 @@ with st.sidebar:
         <div style="font-size: 0.75rem; color: #94A3B8;">2026-10-07 專業波段位階校準定版</div>
     </div>
     """, unsafe_allow_html=True)
-    with st.expander("📋 v10.0 升級詳細規範 (波段主升位階/博大條款/雙維成本)", expanded=False):
+    with st.expander("📋 v10.9 升級詳細規範 (三維歷史冤魂隔離/避雷針過濾/近5日突破保護)", expanded=False):
         st.markdown("""
-        **【v10.0 Kaiser 旗艦版 核心重大升級摘要 (2026-10-07)】**
+        **【v10.9 Kaiser 旗艦版 核心重大升級摘要 (2026-10-14)】**
+        * 🎯 **【萬海條款：三維度歷史套牢冤魂隔離演算法】(5大可微調參數)**：
+          * **時間隔離 (`PEAK_MIN_AGE_DAYS = 6`)**：只檢驗至少 6 個交易日以前的歷史山頭；近 1~5 日剛帶量創高突破者（如和碩 4938）視為當下多頭主升波，100% 豁免天花板懲罰！
+          * **深跌套牢驗證 (`PEAK_DRAWDOWN_MIN_PCT = 8.0%`)**：歷史高點後須曾回檔 >= 8.0% 且山頂爆量 >= 1.8 倍均量，方確認為實質套牢冤魂山（排除高檔以盤代跌之強勢橫盤股）。
+          * **山頂獨立成本校準**：不再把谷底盤整量混入稀釋，單獨計算山頂高點往下 6% 密集區之真實套牢均價。
+          * **漸進式風險折價 (`HEADROOM_WARN_PCT = 8.0%`)**：多頭推進逼近歷史套牢山頭 8% 內時，標記 `⚡ 挑戰前高 (上方具歷史套牢反壓)`，分數扣 30 分並封頂 80 分（提醒不追高、不進 TOP 3，但不粗暴歸零）。
+        * ⚡ **【長上影線避雷針力竭過濾 (`UPPER_SHADOW_REJECT_PCT = 2.5%`)】**：
+          * 當日上影線幅度 >= 2.5% 且長於實體 1.2 倍時（如 10/14 萬海衝 129.5 收 125.0），取消攻擊K資格，標記為 `⚠️ 衝高受阻 (長上影線反壓)`，分數歸 0 分進入觀望整理，文字與分數 100% 同步！
+        * 🔋 **【近 5 日突破後量縮良性回測識別】**：
+          * 近 5 日剛爆量創高突破、今日量縮回測守穩 20日 MVWAP 與月線者（如 10/14 和碩），精準識別為 `🔋 多頭蓄勢 (突破後回測支撐)` 與 `✅ 籌碼換手良性`！
+
+        **【v10.0 Kaiser 旗艦版 歷史升級存檔 (2026-10-07)】**
         * 🌊 **波段主升位階與季線 5 日斜率過濾 (MA60_Slope & MACD_Zero_Line)**：
           * 季線 5 日斜率下彎反壓：股價站上季線但季線下彎 (MA60_Slope < 0)，取消站上季線加分並扣除 -15 分，警示「⚠️ 季線下彎反壓」，防止季線下彎處假突破被套。
           * MACD 水下弱勢過濾：DIF < 0 屬於水下弱勢整理或反彈，推薦分數上限嚴格封頂 90 分，杜絕水下股列為主力強攻標的。
@@ -888,7 +908,7 @@ if analyze_btn or resume_btn:
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #EA580C; padding: 14px 18px; border-radius: 8px; margin: 12px 0 8px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.22rem; font-weight: 800; color: #FB923C; display: flex; align-items: center; gap: 8px;">
-        <span>📖 Kaiser 量化交易實戰戰術手冊 (v10.0 雙核校正旗艦版)</span>
+        <span>📖 Kaiser 量化交易實戰戰術手冊 (v10.9 三維冤魂隔離與語意同步旗艦版)</span>
     </div>
     <div style="font-size: 0.95rem; color: #CBD5E1; margin-top: 4px;">
         涵蓋 <b>大底破繭、順勢強攻、多頭吞噬</b> 量化定義，<b>【軌道 A 波段推進 vs 軌道 B 敏捷快打】雙軌實戰進場掛單原則</b>，<b>波段主升位階與季線斜率過濾</b>，以及 <b>四大防線嚴格風控紀律</b>。（預設折疊收合，請點擊下方展開詳細研讀）

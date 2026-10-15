@@ -14,7 +14,7 @@ from scan_orchestrator import TaiwanStockDataFetcher
 # ==========================================
 # 1. 系統設定與存檔設定
 # ==========================================
-st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v10.9 三維冤魂隔離與語意同步旗艦版)", layout="wide")
+st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v11.0 四大砲灰防護與三維冤魂隔離旗艦版)", layout="wide")
 
 CONFIG_FILE = "user_settings.json"
 CACHE_FILES = {
@@ -416,7 +416,8 @@ def get_market_regime():
             status = "NEUTRAL"
             msg = f"加權指數收 {close:,.1f}點，處於月線與季線震盪整理區，建議縮小部位、嚴選低乖離起漲標的。"
             
-        return {'close': close, 'ma20': ma20, 'ma60': ma60, 'pct': pct, 'status': status, 'msg': msg}
+        regime_tag = "🔴 逆風" if status == "BEAR_DEFENSE" else ("🟢 順風" if status == "BULL_NORMAL" else "🟡 震盪")
+        return {'close': close, 'ma20': ma20, 'ma60': ma60, 'pct': pct, 'status': status, 'regime_tag': regime_tag, 'msg': msg}
     except Exception as e:
         return None
 
@@ -429,7 +430,7 @@ st.markdown("""
         <span style="font-size: 2.6rem; filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.4));">📡</span>
         <div>
             <h1 style="color: #F8FAFC; font-size: 2.25rem; font-weight: 900; margin: 0; padding: 0; line-height: 1.2; letter-spacing: 0.5px;">
-                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v10.0 雙核校正旗艦版</span>
+                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v11.0 四大防線旗艦版</span>
             </h1>
             <div style="color: #94A3B8; font-size: 1.02rem; font-weight: 600; margin-top: 4px;">
                 全市場多空掃描雷達 ｜ 全週期主升浪戰情室 ｜ 被動資金生態矩陣
@@ -445,10 +446,11 @@ st.markdown("""
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #F59E0B; padding: 14px 18px; border-radius: 8px; margin: 8px 0 14px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.25rem; font-weight: 800; color: #FBBF24; display: flex; align-items: center; gap: 8px;">
-        <span>🚀 Kaiser 量化交易系統 v10.9 旗艦版 (2026-10-14 最新升級：【萬海條款】三維歷史冤魂隔離、避雷針過濾與近5日突破回測保護)</span>
+        <span>🚀 Kaiser 量化交易系統 v11.0 旗艦版 (2026-10-15 最新升級：【四大砲灰防護】箱型位階、整數關卡緩衝、法人5日鎖碼、大盤RS探針)</span>
     </div>
     <div style="font-size: 0.95rem; color: #E2E8F0; margin-top: 8px; line-height: 1.6;">
-        <b style="color: #FDE68A;">【五大核心精華說明】</b><br>
+        <b style="color: #FDE68A;">【v11.0 六大核心精華說明】</b><br>
+        📦 <b>四大砲灰防護 (v11.0 新增)</b>：近 40 日箱型中軸區 (35%~65%) 扣 15 分防兩面挨耳光、逼近 100/200/500/1000 元整數大關 &le;4% 扣 15 分禁早盤追高、三大法人 5 日實質鎖碼 (+15分) vs 假突破隔日沖 (-20分)、大盤逆風日個股 RS &ge; +2.0% 逆勢突圍 (+15分)<br>
         🏛️ <b>被動資金矩陣</b>：納入 0050 / 0051 / 高股息 / 科技成長 ETF 權值標籤，精準鎖定投信與被動買盤溢價 (+10~+15分)<br>
         🌊 <b>波段主升位階與季線斜率</b>：5日季線斜率下彎反壓扣 15 分並降階；MACD 水下弱反彈封頂 90 分；水上金叉四線多頭排列加 15 分真主升溢價<br>
         🚫 <b>【博大條款】流動性連續性</b>：Tier 2 中小型股 5日均量 &lt; 1500張 或 5日成交金額 &lt; 1.5億元一票否決推薦分直接歸零<br>
@@ -475,12 +477,18 @@ with st.sidebar:
     st.markdown("""
     <div style="background: linear-gradient(135deg, #2E1065 0%, #0F172A 100%); border: 1.5px solid #A855F7; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; text-align: center; box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);">
         <div style="font-size: 0.75rem; color: #C084FC; font-weight: 800; letter-spacing: 0.8px;">QUANTITATIVE RADAR</div>
-        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">⚡ Kaiser v10.0 雙核校正旗艦版</div>
-        <div style="font-size: 0.75rem; color: #94A3B8;">2026-10-07 專業波段位階校準定版</div>
+        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">⚡ Kaiser v11.0 四大防線旗艦版</div>
+        <div style="font-size: 0.75rem; color: #94A3B8;">2026-10-15 箱型位階與法人鎖碼定版</div>
     </div>
     """, unsafe_allow_html=True)
-    with st.expander("📋 v10.9 升級詳細規範 (三維歷史冤魂隔離/避雷針過濾/近5日突破保護)", expanded=False):
+    with st.expander("📋 v11.0 & v10.9 升級詳細規範 (四大砲灰防護/三維冤魂隔離/避雷針過濾)", expanded=False):
         st.markdown("""
+        **【v11.0 Kaiser 旗艦版 四大砲灰防護升級摘要 (2026-10-15)】**
+        * 📦 **【緯創條款：近 40 日箱型位階因子 (`Box_Pos_Pct`)】**：落入 `35% ~ 65%` 箱型中軸無險可守區扣 15 分並標註 `⚠️ 箱型中軸區 (扣15分)`（不封殺視野）；回測 `<= 20%` 箱底且守穩季線之上加 10 分（`🛡️ 箱型下緣支撐`）。
+        * 🚧 **【精成科條款：重大跳動整數關卡緩衝 (`Century_Hurdle_Tag`)】**：股價由下往上逼近 `100 / 200 / 500 / 1000` 元大關前 `<= 4.0%` 時扣 15 分，進場指引自動附加 `⚠️ 逼近整數大關 (嚴禁早盤追高，限回測支撐掛單)`。
+        * 💎 **【三大法人 5 日實質鎖碼權重 (`Inst_5D_Tag`)】**：5 日三大法人累積買超 `>= 500 張` 且投信鎖碼加 15 分（`💎 法人5日實質鎖碼`）；單日爆量紅 K 但 5 日法人累積為負扣 20 分（`⚠️ 缺乏法人支撐 (防隔日沖倒貨)`）。
+        * 🛡️ **【大盤氣候與個股相對強度探針 (`RS_Value`)】**：計算 `個股漲跌幅 - 大盤漲跌幅`，於 `🔴 逆風` 環境下對 `RS >= +2.0%` 逆勢抗跌股加 15 分（`🛡️ 逆勢突圍`）。
+
         **【v10.9 Kaiser 旗艦版 核心重大升級摘要 (2026-10-14)】**
         * 🎯 **【萬海條款：三維度歷史套牢冤魂隔離演算法】(5大可微調參數)**：
           * **時間隔離 (`PEAK_MIN_AGE_DAYS = 6`)**：只檢驗至少 6 個交易日以前的歷史山頭；近 1~5 日剛帶量創高突破者（如和碩 4938）視為當下多頭主升波，100% 豁免天花板懲罰！
@@ -706,6 +714,10 @@ if analyze_btn or resume_btn:
             else:
                 st.success("🏛️ **【三大法人籌碼矩陣模式啟動】**：已連線證交所 (TWSE) 與櫃買中心 (TPEx)！")
 
+        pre_scan_market = get_market_regime() or {}
+        cur_market_pct = float(pre_scan_market.get("pct", 0.0))
+        cur_market_regime = str(pre_scan_market.get("regime_tag", "🟡 震盪"))
+
         def process_single_stock(stock_id):
             time.sleep(random.uniform(0.3, 0.7))
             stock_name = dynamic_name_mapping.get(stock_id, "")
@@ -717,7 +729,7 @@ if analyze_btn or resume_btn:
             try:
                 df = fetcher.get_stock_daily_data(stock_id, start_date_str, end_date_str)
                 if not df.empty and len(df) >= 20:
-                    engine = LinJiaYangEngine(df, stock_code=stock_id, stock_name=stock_name)
+                    engine = LinJiaYangEngine(df, stock_code=stock_id, stock_name=stock_name, market_pct=cur_market_pct, market_regime=cur_market_regime)
                     result_df = engine.run_analysis()
                     latest = result_df.iloc[-1]
                     score = int(latest['RecommendationScore'])
@@ -790,7 +802,13 @@ if analyze_btn or resume_btn:
                         '行情日期': market_date_val,
                         '20日MVWAP': float(latest.get('MVWAP_20', latest['Close'])),
                         '60日套牢AVWAP': float(latest.get('Peak_AVWAP', latest['Close'])),
-                        '籌碼套牢狀態': str(latest.get('Supply_Status', '-'))
+                        '籌碼套牢狀態': str(latest.get('Supply_Status', '-')),
+                        '箱型位階%': round(float(latest.get('Box_Pos_Pct', 50.0)), 1),
+                        '箱型結構標籤': str(latest.get('Box_Structure_Tag', '✅ 正常位階區')),
+                        '整數關卡狀態': str(latest.get('Century_Hurdle_Tag', '✅ 無整數關卡反壓')),
+                        '法人5日籌碼狀態': str(latest.get('Inst_5D_Tag', '➖ 法人籌碼中性')),
+                        '大盤氣候': str(latest.get('Market_Regime_Tag', cur_market_regime)),
+                        '相對強度(RS)': f"{float(latest.get('RS_Value', 0.0)):+.2f}%"
                     }
             except Exception as e:
                 return {"代碼": stock_id, "名稱": stock_name, "狀態": "失敗", "原因": f"程式執行錯誤: {str(e)}"}
@@ -908,7 +926,7 @@ if analyze_btn or resume_btn:
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #EA580C; padding: 14px 18px; border-radius: 8px; margin: 12px 0 8px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.22rem; font-weight: 800; color: #FB923C; display: flex; align-items: center; gap: 8px;">
-        <span>📖 Kaiser 量化交易實戰戰術手冊 (v10.9 三維冤魂隔離與語意同步旗艦版)</span>
+        <span>📖 Kaiser 量化交易實戰戰術手冊 (v11.0 四大砲灰防護與三維冤魂隔離旗艦版)</span>
     </div>
     <div style="font-size: 0.95rem; color: #CBD5E1; margin-top: 4px;">
         涵蓋 <b>大底破繭、順勢強攻、多頭吞噬</b> 量化定義，<b>【軌道 A 波段推進 vs 軌道 B 敏捷快打】雙軌實戰進場掛單原則</b>，<b>波段主升位階與季線斜率過濾</b>，以及 <b>四大防線嚴格風控紀律</b>。（預設折疊收合，請點擊下方展開詳細研讀）
@@ -994,7 +1012,13 @@ format_dict = {
     '60日套牢AVWAP': fmt_price,
     '籌碼套牢狀態': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '季線(MA60)': fmt_price,
-    '推薦分數': fmt_score
+    '推薦分數': fmt_score,
+    '箱型位階%': lambda x: f"{float(x):.1f}%" if x is not None and not pd.isna(x) and str(x).strip() not in ['未知', '-', 'None', ''] else '-',
+    '箱型結構標籤': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
+    '整數關卡狀態': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
+    '法人5日籌碼狀態': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
+    '大盤氣候': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
+    '相對強度(RS)': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-'
 }
 
 desired_cols = [
@@ -1003,6 +1027,8 @@ desired_cols = [
     '三大法人狀態', '外資買賣(張)', '投信買賣(張)', '外資持股(張)', '外資持股率%', 
     '投信波段累積鎖碼張數（近 60 日推估）',
     '20日MVWAP', '60日套牢AVWAP', '籌碼套牢狀態',
+    '箱型位階%', '箱型結構標籤', '整數關卡狀態',
+    '法人5日籌碼狀態', '大盤氣候', '相對強度(RS)',
     '季線(MA60)', '季線之上', '資料來源'
 ]
 

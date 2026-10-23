@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v11.4 旗艦版 (Kaiser-K-Trade Engine v11.4 Flagship — 大成鋼條款：K線前高天花板、左峰天量擴展與右峰量縮背離防護版)
-權值生態矩陣、雙維成本(MVWAP/AVWAP)、波段主升位階、【箱型位階/整數關卡/5日鎖碼/大盤RS探針】與【左右峰量能比對】旗艦版
+Kaiser 量化交易系統 v11.5 旗艦版 (Kaiser-K-Trade Engine v11.5 Flagship — 謝佳穎主控盤量價心法整合版)
+分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩與哨兵v3.7股性定錨版
 ================================================================================
-版本：v11.4 Kaiser 旗艦版 (2026-10-19 新增【大成鋼條款】前高天花板硬防呆、左峰±5日與頭部區間天量捕捉、右峰量縮背離撞頂封頂65分、箱型75%~94%前高反壓區拆解)
+版本：v11.5 Kaiser 旗艦版 (2026-10-22 新增【謝佳穎主控盤量價心法】：Tier1 1.20x / Tier2 1.382x 分級攻擊量、0.618右峰量縮背離＋法人良性換手過峰豁免權、日K級凹洞量洗盤止穩+25分、主控量態與建議股性欄位輸出)
 負責人：Kaiser (張登凱)
 量化架構：小K (專屬量化副手)
-特性：全自包含、零子目錄依賴、完全相容 Streamlit k_radar.py 所有資料流與欄位
+特性：全自包含、零子目錄依賴、完全相容 Streamlit k_radar.py 與富邦哨兵 v3.7 所有資料流與欄位
 ================================================================================
 """
 
@@ -30,18 +30,24 @@ def safe_float(val, default=0.0) -> float:
 
 
 # ==============================================================================
-# 🎛️ 【v10.9 & v11.0 核心可微調參數控制台】 (Kaiser Tunable Config)
+# 🎛️ 【v10.9 ~ v11.5 核心可微調參數控制台】 (Kaiser Tunable Config)
 # ==============================================================================
-# --- v10.9 萬海條款 & 歷史套牢冤魂偵測參數 ---
-PEAK_MIN_AGE_DAYS = 6          # 參數 1 [時間隔離]：只檢驗至少 6 個交易日以前 (idx-60 ~ idx-6) 的歷史高點；近 1~5 日創高屬當下多頭波，100% 豁免天花板懲罰
-PEAK_DRAWDOWN_MIN_PCT = 8.0    # 參數 2 [深跌驗證]：歷史高點發生後，後續最低價須曾回檔 >= 8.0%，才確認為「實質套牢山頭」(排除高檔強勢橫盤整理)
-PEAK_VOL_RATIO_MIN = 1.8       # 參數 3 [山頂天量]：歷史山頭頭部區間 (High>=前高*0.94 或 ±5日) 最大量 >= 60日均量之 1.8 倍，確認左峰堆滿套牢冤魂籌碼
-HEADROOM_WARN_PCT = 8.0        # 參數 4 [逼近警戒]：現價距離歷史天量山頭 <= 8.0% 時，啟動「逼近前高套牢區」預警與漸進折價 (扣30分並封頂80分，不進 TOP 3)
-UPPER_SHADOW_REJECT_PCT = 2.5  # 參數 5 [避雷針過濾]：當日上影線幅度 ((High - max(Open, Close))/Close) >= 2.5% 且長於實體 1.2 倍，判定為「衝高受阻」取消攻擊K資格
-PURE_PEAK_CEILING_DIST_PCT = 6.0  # 參數 5A [大成鋼條款-純價格前高防呆]：前高曾回檔 >= 8% 且現價距前高 <= 6.0% (未突破) 時，無論量能或AVWAP均強制視為逼近前高天花板
-RIGHT_PEAK_WEAK_VOL_RATIO = 0.60  # 參數 5B [大成鋼條款-右峰量縮背離]：逼近前高時若當下 5日均量 < 左峰最大量之 60%，判定為「無量右峰撞頂」，強制封頂 65 分踢出核心推薦
+# --- v10.9 & v11.4 萬海/大成鋼條款 & 歷史套牢冤魂偵測參數 ---
+PEAK_MIN_AGE_DAYS = 6             # 參數 1 [時間隔離]：只檢驗至少 6 個交易日以前 (idx-60 ~ idx-6) 的歷史高點；近 1~5 日創高屬當下多頭波，100% 豁免天花板懲罰
+PEAK_DRAWDOWN_MIN_PCT = 8.0       # 參數 2 [深跌驗證]：歷史高點發生後，後續最低價須曾回檔 >= 8.0%，才確認為「實質套牢山頭」(排除高檔強勢橫盤整理)
+PEAK_VOL_RATIO_MIN = 1.8          # 參數 3 [山頂天量]：歷史山頭頭部區間 (High>=前高*0.94 或 ±5日) 最大量 >= 60日均量之 1.8 倍，確認左峰堆滿套牢冤魂籌碼
+HEADROOM_WARN_PCT = 8.0           # 參數 4 [逼近警戒]：現價距離歷史天量山頭 <= 8.0% 時，啟動「逼近前高套牢區」預警與漸進折價
+UPPER_SHADOW_REJECT_PCT = 2.5     # 參數 5 [避雷針過濾]：當日上影線幅度 ((High - max(Open, Close))/Close) >= 2.5% 且長於實體 1.2 倍，判定為「衝高受阻」取消攻擊K資格
+PURE_PEAK_CEILING_DIST_PCT = 6.0  # 參數 5A [大成鋼條款-純價格前高防呆]：前高曾回檔 >= 8% 且現價距前高 <= 6.0% (未突破) 時，強制檢驗前高天花板
+RIGHT_PEAK_WEAK_VOL_RATIO = 0.618 # 參數 5B [謝佳穎0.618黃金分割-右峰量縮背離]：逼近前高時若當下 5日均量與當日量皆 < 左峰最大量之 0.618 (61.8%)，判定為「無量右峰撞頂」，封頂 65 分
 BOX_CEILING_WARN_LOW_PCT = 75.0   # 參數 5C [大成鋼條款-箱型前高反壓下界]：箱型位階 75%~95% 且未突破前高者，改標記「⚠️ 箱型前高反壓區 (扣20分)」
 BOX_TRUE_BREAKOUT_MIN_PCT = 95.0  # 參數 5D [大成鋼條款-真創高箱型門檻]：箱型位階 >= 95% 且實質突破前高者，方標記為「🚀 箱型創高強勢區」
+
+# --- v11.5 謝佳穎主控盤量價心法參數 (與富邦哨兵 v3.7 100% 同步) ---
+TIER1_ATTACK_VOL_RATIO = 1.20     # 參數 5E [謝氏分級攻擊量-大航母良駒]：Tier 1 權值/ETF 攻擊K量能門檻 >= 5日均量 × 1.20 倍 (對齊哨兵 v3.7 CARRIER)
+TIER2_ATTACK_VOL_RATIO = 1.382    # 參數 5F [謝氏分級攻擊量-轉折與烈馬]：Tier 2 中小型股黃金分割攻擊K量能門檻 >= 5日均量 × 1.382 倍 (對齊哨兵 v3.7 PIVOT/VOLATILE)
+DAILY_CAVE_VOL_RATIO = 0.55       # 參數 5G [謝氏日K凹洞量門檻]：突破後拉回守支撐且當日量縮至 <= 5日均量 55% (或前波突破巨量 45%) 且留腳/收紅，判定為「🐊 凹洞量洗盤止穩」
+DAILY_CAVE_BONUS = 25             # 參數 5H [謝氏日K凹洞量加分]：出現日K凹洞量洗盤止穩時額外加 25 分，直接推送至 B-1 軌核心觀察池
 
 # --- v11.0 四大砲灰防護模組參數 (緯創/精成科實戰復盤進化) ---
 BOX_LOOKBACK_DAYS = 40                         # 參數 6 [箱型視窗]：近 40 日箱型高低區間計算視窗
@@ -55,29 +61,6 @@ INST_5D_LOCK_BONUS = 15                        # 參數 13 [法人5日鎖碼加�
 INST_5D_DIVERGENCE_PENALTY = 20                # 參數 14 [假突破隔日沖扣分]：單日爆量紅K但近 5 日法人累積為負值扣 20 分
 RS_ALPHA_BONUS = 15                            # 參數 15 [逆風抗跌RS加分]：大盤逆風時個股 RS >= +2.0% 逆勢突圍加 15 分
 RS_BREAKDOWN_PENALTY = 20                      # 參數 16 [隨盤破線RS扣分]：大盤逆風時個股 RS <= -1.5% 且破月線扣 20 分
-# ==============================================================================
-
-# ==============================================================================
-# 📋 Kaiser v11.0 十九大核心演算法模組架構導覽 (Module Architecture Map)
-# 任務 1.1: 主流被動 ETF 成分股矩陣與資金標籤配置 (ETF_PASSIVE_MATRIX, get_etf_passive_tags)
-# 任務 1.2: 市值與流動性雙層分級 (Tier 1 vs Tier 2, evaluate_market_tier)
-# 任務 1.3: 大盤多空風格雷達探針 (MarketStyleRadar: TSE vs TPEx)
-# 任務 1.4: 黑K吞噬實體強度校準 (KaiserTradeEngine.is_bearish_engulfing)
-# 任務 1.5: 主升段多頭排列與趨勢延續判定 (KaiserTradeEngine.evaluate_trend_continuation)
-# 任務 1.6: 產業族群與板塊資金流共振引擎 (SectorMomentumEngine)
-# 任務 1.7: 權值慢牛動態攻擊K門檻 (KaiserTradeEngine.is_attack_k)
-# 任務 1.8: 實戰進場雙軌指引 (軌道 A vs 軌道 B, KaiserTradeEngine.run_analysis)
-# 任務 1.9: 境外雲端極速熔斷防護 (TaiwanStockDataFetcher in scan_orchestrator.py)
-# 任務 1.10: 20日成交量加權平均成本 (MVWAP_20 in _prepare_indicators)
-# 任務 1.11: 60日天量套牢錨定均價 (Peak_AVWAP 與 Supply_Status)
-# 任務 1.12: 【博大條款】流動性連續性與五檔深度雙低剛性濾網 (calculate_recommendation_score)
-# 任務 1.13: 【聚陽條款】季線 5 日斜率與水上金叉主升波段過濾 (MA60_Slope, MACD_Zero_Line, Bullish_Alignment)
-# 任務 1.14: 官方數據雙核自動校正引擎 (TWSE/TPEx Auto-Patch in scan_orchestrator.py)
-# 任務 1.15: 【萬海條款】三維歷史套牢冤魂隔離與避雷針過濾 (Has_Hist_Trap_Peak, Is_Upper_Shadow_Reject)
-# 任務 1.16: 【緯創條款】近 40 日箱型位階因子 (Box_Pos_Pct, Box_Structure_Tag)
-# 任務 1.17: 【精成科條款】重大跳動整數關卡緩衝機制 (Is_Near_Century_Hurdle, Century_Hurdle_Tag)
-# 任務 1.18: 三大法人 5 日實質鎖碼權重 (Inst_5D_Lots, Inst_5D_Tag)
-# 任務 1.19: 大盤氣候與個股相對強度探針 (Market_Regime_Tag, RS_Value, RS_Status_Tag)
 # ==============================================================================
 
 # ==============================================================================
@@ -155,7 +138,7 @@ def evaluate_market_tier(stock_code: str, latest_row: dict = None) -> dict:
     vol = safe_float(latest_row.get('Volume', 0)) if (latest_row is not None and len(latest_row) > 0) else 0.0
     
     if code_str.startswith("00") or code_str.startswith("02"):
-        is_liquid_etf = bool(amt >= 3.0 or vol >= 3000000 or code_str in {"0050", "006208", "0056", "00878", "00919", "00929", "00940"})
+        is_liquid_etf = bool(amt >= 3.0 or vol >= 3000000 or code_str in {"0050", "006208", "0052", "00713", "0056", "00878", "00919", "00929", "00940"})
         market_tier = "Tier 1 (大盤/高息ETF)" if is_liquid_etf else "Tier 2 (主題/低量ETF/ETN)"
         execution_guide = "【🚀 軌道 A：大盤指數型ETF波段】" if is_liquid_etf else "【⚠️ 觀察指標：低流動性ETF/ETN防滑價】"
         is_tier1 = is_liquid_etf
@@ -239,10 +222,10 @@ class SectorMomentumEngine:
         return {"has_resonance": False, "resonance_bonus": 0, "resonance_tag": "➖ 無明顯族群共振", "peers": []}
 
 # ==============================================
-# 核心引擎類別：KaiserTradeEngine (v11.0 旗艦版)
+# 核心引擎類別：KaiserTradeEngine (v11.5 旗艦版)
 # ==============================================
 class KaiserTradeEngine:
-    """Kaiser 量化交易核心分析引擎 (v11.0 旗艦版)"""
+    """Kaiser 量化交易核心分析引擎 (v11.5 謝佳穎主控盤量價心法整合旗艦版)"""
 
     def __init__(self, df, stock_code="", stock_name="", market_pct=0.0, market_regime="🟡 震盪", inst_data=None):
         self.df = df.copy()
@@ -259,11 +242,9 @@ class KaiserTradeEngine:
 
         self._prepare_indicators()
         self._prepare_weekly_indicators()
-        self._prepare_institutional_indicators()
-        self._prepare_market_tier()
 
     def _prepare_indicators(self):
-        """計算基礎技術指標、均線指標、MVWAP/AVWAP、季線斜率/MACD、箱型位階、整數關卡與大盤RS"""
+        """計算基礎技術指標、均線指標、MVWAP/AVWAP、季線斜率/MACD、箱型位階、整數關卡、謝氏主控量價與大盤RS"""
         self.df['MA5'] = self.df['Close'].rolling(window=5, min_periods=1).mean()
         self.df['MA10'] = self.df['Close'].rolling(window=10, min_periods=1).mean()
         self.df['MA20'] = self.df['Close'].rolling(window=20, min_periods=1).mean()
@@ -311,8 +292,11 @@ class KaiserTradeEngine:
         self.df['MVWAP_20'] = (vol_price.rolling(window=20, min_periods=1).sum() / self.df['Volume'].rolling(window=20, min_periods=1).sum().replace(0, 1)).round(2)
         self.df['MVWAP20'] = self.df['MVWAP_20']
 
+        # 先準備 Market Tier 與法人 5 日鎖碼指標，供後續【謝佳穎左峰良性換手過峰豁免權】精準讀取
+        self._prepare_market_tier()
+        self._prepare_institutional_indicators()
+
         # 🌟 任務 1.16 (v11.0 模組一): 近 40 日箱型位階因子 (Box_Pos_Pct, Box_Structure_Tag)
-        # 注意：計算箱型時使用包含當日之近 40 日高低區間，但檢驗是否剛創高突破時比對前 39 日箱頂
         self.df['Box_High_40'] = self.df['High'].rolling(window=BOX_LOOKBACK_DAYS, min_periods=5).max()
         self.df['Box_Low_40'] = self.df['Low'].rolling(window=BOX_LOOKBACK_DAYS, min_periods=5).min()
         box_span = (self.df['Box_High_40'] - self.df['Box_Low_40']).replace(0, 1.0)
@@ -404,10 +388,13 @@ class KaiserTradeEngine:
         self.df['RS_Status_Tag'] = rs_tags
         self.df['RS_Score_Adj'] = rs_adjs
 
-        # 🌟 任務 1.11 & v10.9: 上影線避雷針指標、60日套牢錨定均價 (Peak_AVWAP) 與【三維度歷史冤魂隔離演算法】
+        # 🌟 任務 1.11 & v10.9 & v11.5: 上影線避雷針、下影線留腳指標、60日套牢錨定均價 (Peak_AVWAP) 與【謝氏左右峰量能比對 / 良性換手過峰豁免 / 日K凹洞量】
         upper_top = self.df[['Open', 'Close']].max(axis=1)
+        lower_bot = self.df[['Open', 'Close']].min(axis=1)
         self.df['Upper_Shadow'] = (self.df['High'] - upper_top).clip(lower=0.0)
+        self.df['Lower_Shadow'] = (lower_bot - self.df['Low']).clip(lower=0.0)
         self.df['Upper_Shadow_Pct'] = (self.df['Upper_Shadow'] / self.df['Close'].replace(0, 1) * 100).round(2)
+        self.df['Lower_Shadow_Ratio'] = (self.df['Lower_Shadow'] / self.df['Range'].replace(0, 1)).round(2)
         self.df['Is_Upper_Shadow_Reject'] = (
             (self.df['Upper_Shadow_Pct'] >= UPPER_SHADOW_REJECT_PCT) &
             (self.df['Upper_Shadow'] > self.df['Body_Abs'] * 1.2)
@@ -418,19 +405,29 @@ class KaiserTradeEngine:
         has_hist_trap_peaks = []
         hist_peak_dist_pcts = []
         is_recent_pullbacks = []
+        is_daily_cave_vols = []
         is_weak_right_peaks = []
+        is_benign_peak_handovers = []
         right_peak_vol_ratios = []
+
+        req_atk_ratio = TIER1_ATTACK_VOL_RATIO if self.is_tier1 else TIER2_ATTACK_VOL_RATIO
 
         for idx in range(len(self.df)):
             lookback = min(idx + 1, 60)
             sub = self.df.iloc[max(0, idx - lookback + 1) : idx + 1]
+            curr_o = float(self.df['Open'].iloc[idx])
             curr_c = float(self.df['Close'].iloc[idx])
             curr_h = float(self.df['High'].iloc[idx])
+            curr_l = float(self.df['Low'].iloc[idx])
             curr_v = float(self.df['Volume'].iloc[idx])
             curr_vol_ma5 = float(self.df['Vol_MA5'].iloc[idx]) if 'Vol_MA5' in self.df.columns else curr_v
             curr_mvwap20 = float(self.df['MVWAP_20'].iloc[idx])
             curr_ma20 = float(self.df['MA20'].iloc[idx])
+            curr_ma60 = float(self.df['MA60'].iloc[idx])
             curr_upper_rej = bool(self.df['Is_Upper_Shadow_Reject'].iloc[idx])
+            curr_low_sh_ratio = float(self.df['Lower_Shadow_Ratio'].iloc[idx])
+            curr_i5d = float(self.df['Inst_5D_Lots'].iloc[idx]) if 'Inst_5D_Lots' in self.df.columns else 0.0
+            curr_t5d = float(self.df['Trust_5D_Lots'].iloc[idx]) if 'Trust_5D_Lots' in self.df.columns else 0.0
 
             # (A) 計算傳統 60 日最高點錨定均價 Peak_AVWAP (保持欄位向下相容)
             if len(sub) > 0 and sub['Volume'].sum() > 0:
@@ -443,8 +440,9 @@ class KaiserTradeEngine:
             else:
                 p_avwap = curr_c
 
-            # (B) 檢驗是否為「近 1~5 日剛帶量突破後之量縮良性回測」(保護和碩 4938 等剛突破回踩頸線股)
+            # (B) 檢驗是否為「近 1~5 日剛帶量突破後之量縮良性回測」與 v11.5【謝氏日K級凹洞量洗盤止穩】
             is_recent_breakout_pullback = False
+            is_daily_cave_vol = False
             if len(sub) >= 10:
                 recent_win = sub.iloc[-PEAK_MIN_AGE_DAYS:]
                 prior_win = sub.iloc[:-PEAK_MIN_AGE_DAYS]
@@ -455,12 +453,32 @@ class KaiserTradeEngine:
                 if (recent_max_h >= prior_max_h) and (recent_max_v >= vol_ma20 * 1.5):
                     if (curr_c < recent_max_h) and (curr_c >= min(curr_mvwap20, curr_ma20) * 0.99) and (curr_v < recent_max_v * 0.85):
                         is_recent_breakout_pullback = True
+                        # 檢驗是否達到謝佳穎【🐊 日K凹洞量洗盤止穩】：量縮至 5MAV 55% 以下或突破天量 45% 以下，且守穩季線
+                        if (curr_c >= curr_ma60) and ((curr_v <= curr_vol_ma5 * DAILY_CAVE_VOL_RATIO) or (curr_v <= recent_max_v * 0.45)):
+                            if (curr_c >= curr_o) or (curr_low_sh_ratio >= 0.30) or (abs(curr_c - curr_o) / max(curr_o, 1.0) * 100.0 <= 2.2):
+                                is_daily_cave_vol = True
 
-            # (C) 🌟 v11.4 【大成鋼條款升級】：檢驗「歷史套牢冤魂山頭 & 純價格前高天花板 & 左右峰量能比對」
+                # 擴展檢驗近 10 日內曾有主控攻擊紅K後之標準日K凹洞量回測
+                if not is_daily_cave_vol and len(sub) >= 12:
+                    win_10 = sub.iloc[-10:-1]
+                    atk_bars = win_10[(win_10['Close'] > win_10['Open']) & (win_10['Volume'] >= win_10['Vol_MA5'] * req_atk_ratio) & (win_10['Pct_Change'] >= (1.5 if self.is_tier1 else 3.0))]
+                    if len(atk_bars) > 0:
+                        last_atk = atk_bars.iloc[-1]
+                        atk_low = float(last_atk['Low'])
+                        atk_high = float(last_atk['High'])
+                        atk_vol = float(last_atk['Volume'])
+                        if (curr_c < atk_high) and (curr_l >= atk_low * 0.995) and (curr_c >= curr_ma60) and (curr_c >= curr_mvwap20 * 0.99):
+                            if (curr_v <= curr_vol_ma5 * DAILY_CAVE_VOL_RATIO) or (curr_v <= atk_vol * 0.42):
+                                if (curr_c >= curr_o) or (curr_low_sh_ratio >= 0.30):
+                                    is_daily_cave_vol = True
+                                    is_recent_breakout_pullback = True
+
+            # (C) 🌟 v11.4 & v11.5 【大成鋼條款 ＋ 謝佳穎 0.618 右峰量縮背離與良性換手過峰豁免權】
             has_hist_trap = False
             dist_to_hist_peak = 999.0
             hist_peak_high = curr_c
             is_weak_right_peak = False
+            is_benign_handover = False
             right_vol_ratio = 1.0
 
             if len(sub) > PEAK_MIN_AGE_DAYS and sub['Volume'].sum() > 0:
@@ -472,7 +490,6 @@ class KaiserTradeEngine:
                     if isinstance(pos_in_sub, slice) or isinstance(pos_in_sub, np.ndarray):
                         pos_in_sub = int(np.flatnonzero(pos_in_sub)[0])
 
-                    # 修正 Bug 1：擴大左峰天量捕捉範圍至「最高點前後 ±5 日」與「整個歷史頭部價格帶 (High >= 前高*0.94)」
                     v_win_5d = sub['Volume'].iloc[max(0, pos_in_sub - 5) : min(len(sub) - PEAK_MIN_AGE_DAYS, pos_in_sub + 6)]
                     peak_band_bars = hist_sub[hist_sub['High'] >= hist_peak_high * 0.94]
                     vol_5d_max = float(v_win_5d.max()) if len(v_win_5d) > 0 else 0.0
@@ -488,29 +505,42 @@ class KaiserTradeEngine:
                     not_broken_out = (curr_c < hist_peak_high * 0.995) and (recent_closes_max < hist_peak_high * 0.995)
                     raw_dist_pct = ((hist_peak_high - curr_c) / curr_c * 100.0) if curr_c > 0 else 999.0
 
-                    # 修正 Bug 2：除「爆量套牢山頭 (>=1.8倍均量)」外，若前高曾深跌 >=8% 且現價逼近前高 <=6% (PURE_PEAK_CEILING_DIST_PCT)，強制啟動前高天花板防護！
                     is_vol_trap_peak = (hist_peak_vol >= avg_vol_60 * PEAK_VOL_RATIO_MIN)
                     is_pure_price_ceiling = (0.0 <= raw_dist_pct <= PURE_PEAK_CEILING_DIST_PCT)
 
                     if (drawdown_pct >= PEAK_DRAWDOWN_MIN_PCT) and not_broken_out and (is_vol_trap_peak or is_pure_price_ceiling):
                         has_hist_trap = True
                         dist_to_hist_peak = raw_dist_pct
-                        # 山頂獨立成本校準：涵蓋整個 sub 內進入山頂 6% 價格帶之 K 棒 (包含左峰爆量日)
                         all_peak_zone_bars = sub[sub['High'] >= hist_peak_high * 0.94]
                         if len(all_peak_zone_bars) > 0 and all_peak_zone_bars['Volume'].sum() > 0:
                             p_avwap = float((all_peak_zone_bars['Close'] * all_peak_zone_bars['Volume']).sum() / all_peak_zone_bars['Volume'].sum())
 
-                        # 新增【大成鋼條款：左右峰量能比對】
+                        # 【謝佳穎 0.618 右峰量縮背離 vs 良性換手過峰豁免權】
                         if hist_peak_vol > 0:
                             right_vol_ratio = curr_vol_ma5 / hist_peak_vol
-                            if (dist_to_hist_peak <= HEADROOM_WARN_PCT) and (right_vol_ratio < RIGHT_PEAK_WEAK_VOL_RATIO) and (curr_v < hist_peak_vol * RIGHT_PEAK_WEAK_VOL_RATIO):
+                            curr_day_peak_ratio = curr_v / hist_peak_vol
+                            eff_peak_ratio = max(right_vol_ratio, curr_day_peak_ratio)
+                            if (dist_to_hist_peak <= HEADROOM_WARN_PCT) and (right_vol_ratio < RIGHT_PEAK_WEAK_VOL_RATIO) and (curr_day_peak_ratio < RIGHT_PEAK_WEAK_VOL_RATIO):
                                 is_weak_right_peak = True
+                            elif (
+                                (dist_to_hist_peak <= HEADROOM_WARN_PCT)
+                                and (eff_peak_ratio >= RIGHT_PEAK_WEAK_VOL_RATIO)
+                                and (curr_v >= curr_vol_ma5 * req_atk_ratio)
+                                and (curr_c > curr_o)
+                                and (not curr_upper_rej)
+                                and (curr_c >= p_avwap * 0.96) and (curr_c >= curr_mvwap20) and (curr_c >= curr_ma20)
+                                and (curr_i5d >= 1000 or curr_t5d >= 300)
+                            ):
+                                # 滿足謝佳穎「過頭量良性換手（>=0.618左峰量＋主控攻擊量＋站上套牢AVWAP＋法人5日實質鎖碼）」：豁免封頂懲罰！
+                                is_benign_handover = True
 
             peak_avwaps.append(round(p_avwap, 2))
             has_hist_trap_peaks.append(has_hist_trap)
             hist_peak_dist_pcts.append(round(dist_to_hist_peak, 2))
             is_recent_pullbacks.append(is_recent_breakout_pullback)
+            is_daily_cave_vols.append(is_daily_cave_vol)
             is_weak_right_peaks.append(is_weak_right_peak)
+            is_benign_peak_handovers.append(is_benign_handover)
             right_peak_vol_ratios.append(round(right_vol_ratio * 100.0, 1))
 
             # (D) 綜合判定 Supply_Status (籌碼套牢狀態)
@@ -518,11 +548,16 @@ class KaiserTradeEngine:
             vol_weak_note = f"/右峰量縮僅{int(round(right_vol_ratio * 100))}%" if is_weak_right_peak else ""
             if intruded_trap_zone and curr_upper_rej:
                 status = f"⚠️ 衝撞前波天量天花板受阻 (前高{hist_peak_high:.1f}元/距{dist_to_hist_peak:.1f}%{vol_weak_note})"
+            elif intruded_trap_zone and is_benign_handover:
+                eff_pct = int(round(max(right_vol_ratio, curr_v / max(hist_peak_vol, 1.0)) * 100))
+                status = f"🔥 帶量良性換手挑戰前高 (前高{hist_peak_high:.1f}元/右峰量達左峰{eff_pct}%>=61.8%・法人鎖碼豁免)"
             elif intruded_trap_zone:
                 status = f"⚠️ 逼近前波天量套牢區 (前高{hist_peak_high:.1f}元/距{dist_to_hist_peak:.1f}%{vol_weak_note})"
             elif has_hist_trap and curr_c < p_avwap:
                 diff = (p_avwap - curr_c) / curr_c * 100
                 status = f"⚠️ 面臨前高套牢反壓 (距山頂套牢線{diff:.1f}%)"
+            elif is_daily_cave_vol:
+                status = "✅ 籌碼換手良性 (🐊謝氏凹洞量洗盤止穩・突破後量縮回測支撐)"
             elif is_recent_breakout_pullback:
                 status = "✅ 籌碼換手良性 (突破後量縮回測支撐)"
             elif curr_c >= p_avwap:
@@ -539,10 +574,12 @@ class KaiserTradeEngine:
         self.df['Has_Hist_Trap_Peak'] = has_hist_trap_peaks
         self.df['Hist_Peak_Dist_Pct'] = hist_peak_dist_pcts
         self.df['Is_Recent_Breakout_Pullback'] = is_recent_pullbacks
+        self.df['Is_Daily_Cave_Volume'] = is_daily_cave_vols
         self.df['Is_Weak_Right_Peak'] = is_weak_right_peaks
+        self.df['Is_Benign_Peak_Handover'] = is_benign_peak_handovers
         self.df['Right_Peak_Vol_Ratio_Pct'] = right_peak_vol_ratios
 
-        # (E) 🌟 v11.4 修正 Bug 3：結合前高狀態二次校準 Box_Structure_Tag 與 Box_Score_Adj (區分 75%~95% 前高反壓區 vs >=95% 真創高強勢區)
+        # (E) 🌟 v11.4 & v11.5：結合前高狀態與良性換手豁免二次校準 Box_Structure_Tag 與 Box_Score_Adj
         refined_box_tags = []
         refined_box_adjs = []
         for idx in range(len(self.df)):
@@ -553,6 +590,7 @@ class KaiserTradeEngine:
             has_trap = bool(self.df['Has_Hist_Trap_Peak'].iloc[idx])
             trap_dist = safe_float(self.df['Hist_Peak_Dist_Pct'].iloc[idx], 999.0)
             is_pb = bool(self.df['Is_Recent_Breakout_Pullback'].iloc[idx])
+            is_benign = bool(self.df['Is_Benign_Peak_Handover'].iloc[idx])
 
             if b_rng >= BOX_MIN_AMPLITUDE_PCT and (BOX_MIDLINE_LOW_PCT <= b_pos <= BOX_MIDLINE_HIGH_PCT):
                 refined_box_tags.append(f"⚠️ 箱型中軸區 ({b_pos:.1f}%/扣15分)")
@@ -560,10 +598,10 @@ class KaiserTradeEngine:
             elif b_rng >= BOX_MIN_AMPLITUDE_PCT and (b_pos <= BOX_BOTTOM_SUPPORT_PCT) and (c_val >= ma60_v):
                 refined_box_tags.append(f"🛡️ 箱型下緣支撐 ({b_pos:.1f}%/+10分)")
                 refined_box_adjs.append(10)
-            elif (BOX_CEILING_WARN_LOW_PCT <= b_pos < BOX_TRUE_BREAKOUT_MIN_PCT) and has_trap and (trap_dist <= HEADROOM_WARN_PCT) and (not is_pb):
+            elif (BOX_CEILING_WARN_LOW_PCT <= b_pos < BOX_TRUE_BREAKOUT_MIN_PCT) and has_trap and (trap_dist <= HEADROOM_WARN_PCT) and (not is_pb) and (not is_benign):
                 refined_box_tags.append(f"⚠️ 箱型前高反壓區 ({b_pos:.1f}%/扣20分)")
                 refined_box_adjs.append(-20)
-            elif b_pos >= BOX_TRUE_BREAKOUT_MIN_PCT or (b_pos >= 80.0 and not has_trap):
+            elif b_pos >= BOX_TRUE_BREAKOUT_MIN_PCT or (b_pos >= 80.0 and (not has_trap or is_benign)):
                 refined_box_tags.append(f"🚀 箱型上緣強勢區 ({b_pos:.1f}%)")
                 refined_box_adjs.append(0)
             else:
@@ -571,6 +609,56 @@ class KaiserTradeEngine:
                 refined_box_adjs.append(0)
         self.df['Box_Structure_Tag'] = refined_box_tags
         self.df['Box_Score_Adj'] = refined_box_adjs
+
+        # (F) 🌟 v11.5 新增：謝佳穎【主控量態標籤 (Master_Vol_Tag)】與哨兵 v3.7【建議股性標籤 (Suggested_Category_Code / Tag)】
+        master_vol_tags = []
+        cat_codes = []
+        cat_tags = []
+        for idx in range(len(self.df)):
+            curr = self.df.iloc[idx]
+            is_red = float(curr['Close']) > float(curr['Open'])
+            v_ratio = safe_float(curr.get('Vol_MA5_Ratio', 1.0), 1.0)
+            is_cave = bool(curr.get('Is_Daily_Cave_Volume', False))
+            is_weak_rp = bool(curr.get('Is_Weak_Right_Peak', False))
+            is_benign_rp = bool(curr.get('Is_Benign_Peak_Handover', False))
+            is_up_rej = bool(curr.get('Is_Upper_Shadow_Reject', False))
+
+            if is_up_rej:
+                m_tag = f"⚠️ 爆量避雷針力竭 ({v_ratio:.2f}x均量)"
+            elif is_cave:
+                m_tag = f"🐊 謝氏凹洞量洗盤 ({v_ratio:.2f}x均量・止穩留腳)"
+            elif is_benign_rp:
+                m_tag = f"🔥 謝氏過頭換手攻擊量 ({v_ratio:.2f}x均量・>=0.618左峰)"
+            elif is_weak_rp:
+                m_tag = f"🏔️ 右峰量縮背離 ({v_ratio:.2f}x均量・<0.618左峰)"
+            elif is_red and v_ratio >= TIER2_ATTACK_VOL_RATIO:
+                m_tag = f"🔥 謝氏主控攻擊量 ({v_ratio:.2f}x>=1.382x)"
+            elif is_red and self.is_tier1 and v_ratio >= TIER1_ATTACK_VOL_RATIO:
+                m_tag = f"🛡️ 良駒溫和攻擊量 ({v_ratio:.2f}x>=1.20x)"
+            elif v_ratio <= DAILY_CAVE_VOL_RATIO:
+                m_tag = f"💧 量縮整理 ({v_ratio:.2f}x均量)"
+            else:
+                m_tag = f"➖ 一般量能 ({v_ratio:.2f}x均量)"
+            master_vol_tags.append(m_tag)
+
+            bias_v = safe_float(curr.get('MA60_Bias', 0.0), 0.0)
+            gain_v = safe_float(curr.get('Gain_20D', 0.0), 0.0)
+            pct_v = safe_float(curr.get('Pct_Change', 0.0), 0.0)
+            if self.is_tier1 or self.is_passive_target:
+                c_code = "CARRIER"
+                c_tag = "🛡️ 大航母良駒 (CARRIER)"
+            elif bias_v >= 15.0 or gain_v >= 18.0 or pct_v >= 6.0:
+                c_code = "VOLATILE"
+                c_tag = "⚡ 週期烈馬／神經刀 (VOLATILE)"
+            else:
+                c_code = "PIVOT"
+                c_tag = "🎯 精密轉折部隊 (PIVOT)"
+            cat_codes.append(c_code)
+            cat_tags.append(c_tag)
+
+        self.df['Master_Vol_Tag'] = master_vol_tags
+        self.df['Suggested_Category_Code'] = cat_codes
+        self.df['Suggested_Category_Tag'] = cat_tags
 
     def _prepare_weekly_indicators(self):
         """合成週K線數據並計算週線趨勢"""
@@ -746,6 +834,11 @@ class KaiserTradeEngine:
         return bool(aligned and riding_ma5 and ma60_rising and bias_safe)
 
     def is_attack_k(self, idx):
+        """
+        🌟 任務 1.7 & v11.5 升級：謝佳穎主控盤分級攻擊K門檻 (與富邦哨兵 v3.7 100% 對齊)
+        - Tier 1 (權值龍頭/大航母良駒 CARRIER)：漲幅 >= 1.2% 且成交量 >= 5日均量 × 1.20 倍
+        - Tier 2 (中小型轉折/週期烈馬 PIVOT/VOLATILE)：漲幅 >= 3.0% 且成交量 >= 5日均量 × 1.382 倍 (黃金分割攻擊量)
+        """
         if idx < 5:
             return False
         curr = self.df.iloc[idx]
@@ -757,10 +850,10 @@ class KaiserTradeEngine:
         
         if self.is_tier1:
             gain_req = 1.2
-            vol_req = 1.15
+            vol_req = TIER1_ATTACK_VOL_RATIO   # 1.20x (對齊哨兵 v3.7 CARRIER)
         else:
             gain_req = 3.0
-            vol_req = 1.5
+            vol_req = TIER2_ATTACK_VOL_RATIO   # 1.382x (對齊哨兵 v3.7 PIVOT/VOLATILE)
         
         has_gain = (curr['Pct_Change'] >= gain_req)
         has_volume = (curr['Volume'] >= vol_ma5 * vol_req)
@@ -785,7 +878,7 @@ class KaiserTradeEngine:
         
         is_tight_box = (box_range_pct <= 20.0)
         is_breakout = (curr['Close'] > box_high) and (curr['Close'] > curr['Open'])
-        is_volume_spike = (curr['Volume'] > curr['Vol_MA5'] * 1.5)
+        is_volume_spike = (curr['Volume'] > curr['Vol_MA5'] * TIER2_ATTACK_VOL_RATIO)
         
         return bool(is_tight_box and is_breakout and is_volume_spike)
 
@@ -805,7 +898,7 @@ class KaiserTradeEngine:
         
         engulfs = (curr['Close'] >= prev['Open']) and (curr['Open'] <= prev['Close'])
         has_real_body = (abs(curr['Body']) / curr['Open'] * 100 >= 1.2)
-        has_volume = (curr['Volume'] >= curr['Vol_MA5'] * 1.15)
+        has_volume = (curr['Volume'] >= curr['Vol_MA5'] * TIER1_ATTACK_VOL_RATIO)
         
         return bool(engulfs and has_real_body and has_volume)
 
@@ -850,7 +943,7 @@ class KaiserTradeEngine:
         window = self.df.iloc[idx-20:idx]
         prev_swing_high = window['High'].max()
         not_upper_shadow_reject = not bool(curr.get('Is_Upper_Shadow_Reject', False))
-        return bool((curr['Close'] > prev_swing_high) and (curr['Close'] > curr['Open']) and (curr['Volume'] > curr['Vol_MA5'] * 1.3) and not_upper_shadow_reject)
+        return bool((curr['Close'] > prev_swing_high) and (curr['Close'] > curr['Open']) and (curr['Volume'] > curr['Vol_MA5'] * TIER2_ATTACK_VOL_RATIO) and not_upper_shadow_reject)
 
     def evaluate_institutional_flow(self, idx):
         """
@@ -885,14 +978,14 @@ class KaiserTradeEngine:
         return tag, bonus
 
     def calculate_recommendation_score(self, idx):
-        """計算推薦指數 (v11.0 整合四大砲灰防護與三維冤魂隔離完全體)"""
+        """計算推薦指數 (v11.5 整合謝佳穎主控量價、日K凹洞量加權與良性換手過峰豁免權)"""
         if idx < 5:
             return 0
         curr = self.df.iloc[idx]
         code_str = str(self.stock_code).strip()
 
         # 🌟 任務 1.12: 【博大條款】流動性連續性與五檔深度剛性濾網
-        if not self.is_tier1 and code_str not in {"0050", "006208", "0056", "00878", "00919", "00929", "00940"}:
+        if not self.is_tier1 and code_str not in {"0050", "006208", "0052", "00713", "0056", "00878", "00919", "00929", "00940"}:
             vol_thresh = 1000 * 1000.0 if (self.df['Volume'].max() > 10000) else 1000.0
             vol_ma5_val = safe_float(curr.get('Vol_MA5', 0))
             amt_ma5_val = safe_float(curr.get('Amount_MA5_100M', 0))
@@ -907,6 +1000,9 @@ class KaiserTradeEngine:
             return 0
         if signal == '多頭蓄勢 (突破後回測支撐)':
             base_pb = 50 if curr['Close'] > curr['MA60'] else 25
+            # 🌟 v11.5 謝佳穎【日K凹洞量洗盤止穩】加權 (+25分)，將優質突破縮量洗盤股推送至 B-1 核心伏擊池
+            if bool(curr.get('Is_Daily_Cave_Volume', False)) and curr['Close'] > curr['MA60']:
+                base_pb += DAILY_CAVE_BONUS
             base_pb += int(safe_float(curr.get('Box_Score_Adj', 0)))
             base_pb += int(safe_float(curr.get('Century_Score_Adj', 0)))
             base_pb += int(safe_float(curr.get('RS_Score_Adj', 0)))
@@ -922,7 +1018,7 @@ class KaiserTradeEngine:
             '大底破繭 (長期整理突破)': 120,
             '攻擊K線 (扭轉突破)': 100,
             '攻擊K線': 100,
-            '挑戰前高 (上方具歷史套牢反壓)': 85,
+            '挑戰前高 (上方具歷史套牢反壓)': 95 if bool(curr.get('Is_Benign_Peak_Handover', False)) else 85,
             '主升段多頭排列': 95,
             '多頭吞噬': 75
         }.get(signal, 0)
@@ -933,7 +1029,6 @@ class KaiserTradeEngine:
         }.get(signal, 0)
 
         if buy_signal_strength == 0 and sell_signal_strength == 0:
-            # 若處於箱底支撐或逆風突圍且在季線之上，保留基礎觀察分
             box_adj = int(safe_float(curr.get('Box_Score_Adj', 0)))
             rs_adj = int(safe_float(curr.get('RS_Score_Adj', 0)))
             if curr['Close'] > curr['MA60'] and (box_adj > 0 or rs_adj > 0):
@@ -956,7 +1051,9 @@ class KaiserTradeEngine:
         vol_ma5 = self.df['Volume'].iloc[idx-5:idx].mean()
         if curr['Volume'] > vol_ma5 * 2:
             vol_coefficient = 1.2
-        elif curr['Volume'] > vol_ma5 * 1.3:
+        elif curr['Volume'] >= vol_ma5 * TIER2_ATTACK_VOL_RATIO:
+            vol_coefficient = 1.05
+        elif curr['Volume'] >= vol_ma5 * TIER1_ATTACK_VOL_RATIO:
             vol_coefficient = 1.0
         else:
             vol_coefficient = 0.85
@@ -985,20 +1082,24 @@ class KaiserTradeEngine:
         if score > 0 and is_pure_bull and dif_val > 0:
             score += 15
 
-        # 乖離過熱理性扣分與 v11.0 結構因子加減分
+        # 乖離過熱理性扣分與 v11.0~v11.5 結構因子加減分
         ma60_bias = safe_float(curr.get('MA60_Bias', 0))
         gain_20d = safe_float(curr.get('Gain_20D', 0))
         if score > 0:
             if ma60_bias > 18.0 or gain_20d > 25.0:
                 score -= 20
-            # 🌟 v10.9 & v11.4 漸進式套牢風險折價與【大成鋼條款：右峰量縮背離撞頂封頂】
+            # 🌟 v10.9, v11.4 & v11.5 漸進式套牢風險折價 vs【謝氏良性換手過峰豁免權】
             if bool(curr.get('Has_Hist_Trap_Peak', False)) and safe_float(curr.get('Hist_Peak_Dist_Pct', 999.0)) <= HEADROOM_WARN_PCT:
-                score = min(max(int(score) - 30, 45), 75)
-                if bool(curr.get('Is_Weak_Right_Peak', False)):
-                    score = min(max(int(score) - 15, 35), 65)
-            # 🌟 v11.0 & v11.4 模組一：近 40 日箱型位階加減分 (中軸扣 15 分；前高反壓區扣 20 分；下緣支撐加 10 分)
+                if bool(curr.get('Is_Benign_Peak_Handover', False)):
+                    # 滿足謝佳穎「>=0.618左峰量＋主控攻擊量＋站上套牢AVWAP＋法人5日鎖碼」：豁免 75 分封頂，僅微調 -10 分提醒前高換手！
+                    score = max(int(score) - 10, 85)
+                else:
+                    score = min(max(int(score) - 30, 45), 75)
+                    if bool(curr.get('Is_Weak_Right_Peak', False)):
+                        score = min(max(int(score) - 15, 35), 65)
+            # 🌟 v11.0 & v11.4 模組一：近 40 日箱型位階加減分
             score += int(safe_float(curr.get('Box_Score_Adj', 0)))
-            # 🌟 v11.0 模組二：重大整數關卡緩衝扣分 (逼近 100/200/500/1000 元前 4% 扣 15 分)
+            # 🌟 v11.0 模組二：重大整數關卡緩衝扣分
             score += int(safe_float(curr.get('Century_Score_Adj', 0)))
             # 🌟 v11.0 模組四：大盤氣候與個股相對強度 RS 加減分
             score += int(safe_float(curr.get('RS_Score_Adj', 0)))
@@ -1069,7 +1170,10 @@ class KaiserTradeEngine:
             if base_score > 0:
                 final_score = min(155, max(10, base_score + inst_adjs[i] + inst_5d_adj))
                 if bool(self.df['Has_Hist_Trap_Peak'].iloc[i]) and safe_float(self.df['Hist_Peak_Dist_Pct'].iloc[i]) <= HEADROOM_WARN_PCT:
-                    if bool(self.df['Is_Weak_Right_Peak'].iloc[i]):
+                    if bool(self.df['Is_Benign_Peak_Handover'].iloc[i]):
+                        # 良性換手過峰豁免 80 分硬封頂，保留真實主升分數 (最高 155 分)
+                        final_score = min(final_score, 155)
+                    elif bool(self.df['Is_Weak_Right_Peak'].iloc[i]):
                         final_score = min(final_score, 65)
                     else:
                         final_score = min(final_score, 80)
@@ -1092,7 +1196,6 @@ class KaiserTradeEngine:
             dif_val = safe_float(curr.get('DIF', 0))
             is_above = (c_val > ma60_val)
 
-            # 季線5日斜率
             if slope_val > 0.05:
                 slope_str = f"↗ 翻揚 (+{slope_val:.2f})"
             elif slope_val < -0.05:
@@ -1101,7 +1204,6 @@ class KaiserTradeEngine:
                 slope_str = f"→ 走平 ({slope_val:.2f})"
             slope_tags.append(slope_str)
 
-            # 波段主升位階診斷
             if is_above and slope_val < -0.05:
                 w_tag = "⚠️ 季線下彎反壓 (扣15分)"
             elif is_above and slope_val > 0.05 and dif_val > 0:
@@ -1149,15 +1251,22 @@ class KaiserTradeEngine:
 
             # 3. 推薦買進標的 (推薦分數 > 0 且通過所有剛性濾網)：
             elif sig == "挑戰前高 (上方具歷史套牢反壓)":
-                flow = "多頭蓄勢/觀察"
-                if bool(curr.get('Is_Weak_Right_Peak', False)):
-                    r_pct = int(round(safe_float(curr.get('Right_Peak_Vol_Ratio_Pct', 50.0))))
-                    strat = f"🛑 逼近前高且右峰量縮背離 (5日均量僅左峰{r_pct}%，無量撞頂嚴禁早盤追高，待帶量實質突破前高){overheat_note}{century_note}"
+                if bool(curr.get('Is_Benign_Peak_Handover', False)):
+                    flow = "新起漲先鋒"
+                    strat = f"🔥 謝氏帶量良性換手挑戰前高 (右峰量>=左峰0.618倍且法人鎖碼，B-1回測守穩VWAP或A軌帶量真突破狙擊){overheat_note}{century_note}"
                 else:
-                    strat = f"⚠️ 逼近前高套牢區 (嚴禁早盤追高，僅限回測均線守穩小量試單){overheat_note}{century_note}"
+                    flow = "多頭蓄勢/觀察"
+                    if bool(curr.get('Is_Weak_Right_Peak', False)):
+                        r_pct = int(round(safe_float(curr.get('Right_Peak_Vol_Ratio_Pct', 50.0))))
+                        strat = f"🛑 逼近前高且右峰量縮背離 (5日均量僅左峰{r_pct}% < 61.8%，無量撞頂嚴禁早盤追高，待帶量實質突破前高){overheat_note}{century_note}"
+                    else:
+                        strat = f"⚠️ 逼近前高套牢區 (嚴禁早盤追高，僅限回測均線守穩小量試單){overheat_note}{century_note}"
             elif sig == "多頭蓄勢 (突破後回測支撐)":
                 flow = "主升段續抱"
-                strat = f"📈 軌道 A：持股續抱 / 回測頸線守穩低接 (防守設突破紅K低點){overheat_note}{century_note}"
+                if bool(curr.get('Is_Daily_Cave_Volume', False)):
+                    strat = f"🐊 軌道 B-1：謝氏凹洞量洗盤止穩 (突破後量縮留腳守支撐，09:30~10:15確認站穩VWAP伏擊低接，防守設突破紅K低點){overheat_note}{century_note}"
+                else:
+                    strat = f"📈 軌道 A：持股續抱 / 回測頸線守穩低接 (防守設突破紅K低點){overheat_note}{century_note}"
             elif is_etf_or_etn:
                 if self.is_tier1:
                     flow = "大盤/高息ETF (波段)"

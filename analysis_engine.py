@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v11.5 旗艦版 (Kaiser-K-Trade Engine v11.5 Flagship — 謝佳穎主控盤量價心法整合版)
-分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩與哨兵v3.7股性定錨版
+Kaiser 量化交易系統 v11.6 旗艦版 (Kaiser-K-Trade Engine v11.6 Flagship — 佳世達/智原高乖離漲停防隔日沖、逆風低乖離良駒避風港加權與良駒做T整合版)
+分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩、高乖離漲停防隔日沖封頂與哨兵v3.8股性定錨版
 ================================================================================
-版本：v11.5 Kaiser 旗艦版 (2026-10-22 新增【謝佳穎主控盤量價心法】：Tier1 1.20x / Tier2 1.382x 分級攻擊量、0.618右峰量縮背離＋法人良性換手過峰豁免權、日K級凹洞量洗盤止穩+25分、主控量態與建議股性欄位輸出)
+版本：v11.6 Kaiser 旗艦版 (2026-10-30 新增【佳世達/智原條款：高乖離(>20%)單日漲停/急漲(>=8.5%)防隔日沖折價與逆風封頂85分】、【遠傳/統一/彰銀條款：逆風低乖離(<=10%)大航母良駒避風港+20分加權】、【微星/大聯大/0050條款：良駒破底翻站回VWAP做T指引與晶技條款早盤微摸魚指引】)
 負責人：Kaiser (張登凱)
 量化架構：小K (專屬量化副手)
 特性：全自包含、零子目錄依賴、完全相容 Streamlit k_radar.py 與富邦哨兵 v3.7 所有資料流與欄位
@@ -61,6 +61,14 @@ INST_5D_LOCK_BONUS = 15                        # 參數 13 [法人5日鎖碼加�
 INST_5D_DIVERGENCE_PENALTY = 20                # 參數 14 [假突破隔日沖扣分]：單日爆量紅K但近 5 日法人累積為負值扣 20 分
 RS_ALPHA_BONUS = 15                            # 參數 15 [逆風抗跌RS加分]：大盤逆風時個股 RS >= +2.0% 逆勢突圍加 15 分
 RS_BREAKDOWN_PENALTY = 20                      # 參數 16 [隨盤破線RS扣分]：大盤逆風時個股 RS <= -1.5% 且破月線扣 20 分
+
+# --- v11.6 佳世達/智原防隔日沖 ＆ 遠傳/統一/彰銀逆風低乖離良駒加權參數 (2026-10-30 實戰進化) ---
+EXTREME_BIAS_WARN_PCT = 20.0                   # 參數 17 [佳世達/智原條款-高乖離門檻]：季線正乖離 >= 20.0% 界定為高乖離警戒區
+LIMIT_UP_SURGE_PCT = 8.5                       # 參數 18 [佳世達/智原條款-單日急漲/漲停門檻]：單日漲幅 >= 8.5% 視為漲停/準漲停極易聚集隔日沖浮額
+OVERHEAT_CLIMAX_PENALTY = 30                   # 參數 19 [佳世達/智原條款-高乖離急漲折價]：高乖離(>=20%)且單日急漲(>=8.5%)扣 30 分，防隔日沖多殺多
+STORM_OVERHEAT_CAP_SCORE = 85                  # 參數 20 [佳世達/智原條款-逆風隔日沖封頂]：大盤逆風或無投信鎖碼之高乖離漲停股，推薦分數強制封頂 85 分(不進TOP 3)
+SAFE_CARRIER_BIAS_MAX_PCT = 10.0               # 參數 21 [遠傳/彰銀條款-安全低乖離良駒上限]：季線正乖離 0% ~ 10.0% 為暴風雨最安全護城河位階
+STORM_SAFE_CARRIER_BONUS = 20                  # 參數 22 [遠傳/彰銀條款-逆風低乖離良駒加權]：大盤逆風時，低乖離(<=10%)且逆勢抗跌之良駒/鎖碼股額外加 20 分
 # ==============================================================================
 
 # ==============================================================================
@@ -660,6 +668,41 @@ class KaiserTradeEngine:
         self.df['Suggested_Category_Code'] = cat_codes
         self.df['Suggested_Category_Tag'] = cat_tags
 
+        # (G) 🌟 v11.6 新增：【佳世達/智原條款：高乖離單日漲停/急漲隔日沖高危偵測】與【遠傳/統一/彰銀條款：逆風低乖離良駒避風港偵測】
+        overheat_climax_flags = []
+        storm_safe_carrier_flags = []
+        for idx in range(len(self.df)):
+            curr = self.df.iloc[idx]
+            bias_v = safe_float(curr.get('MA60_Bias', 0.0), 0.0)
+            gain_20_v = safe_float(curr.get('Gain_20D', 0.0), 0.0)
+            pct_v = safe_float(curr.get('Pct_Change', 0.0), 0.0)
+            rs_v = safe_float(curr.get('RS_Value', 0.0), 0.0)
+            c_val = safe_float(curr.get('Close', 0.0), 0.0)
+            mvwap_v = safe_float(curr.get('MVWAP_20', 0.0), 0.0)
+            ma60_v = safe_float(curr.get('MA60', 0.0), 0.0)
+            t5d_v = safe_float(curr.get('Trust_5D_Lots', 0.0), 0.0)
+            i5d_v = safe_float(curr.get('Inst_5D_Lots', 0.0), 0.0)
+            m_reg = str(curr.get('Market_Regime_Tag', '🟡 震盪'))
+
+            # 高乖離 (>=20% 或 20日漲幅 >=28%) 且當日急拉漲停/準漲停 (Pct_Change >= 8.5%)
+            is_climax_risk = bool((bias_v >= EXTREME_BIAS_WARN_PCT or gain_20_v >= 28.0) and (pct_v >= LIMIT_UP_SURGE_PCT))
+            overheat_climax_flags.append(is_climax_risk)
+
+            # 逆風低乖離避風港：大盤逆風 + 季線水上低乖離 (0 <= bias <= 10.0%) + 守穩 MVWAP20 + 逆勢抗跌 (RS >= 1.5% 且未暴漲超過 8.5%) + (Tier1良駒 或 法人5日偏多/投信鎖碼)
+            is_safe_haven = bool(
+                (m_reg == "🔴 逆風")
+                and (c_val >= ma60_v)
+                and (0.0 <= bias_v <= SAFE_CARRIER_BIAS_MAX_PCT)
+                and (c_val >= mvwap_v * 0.99)
+                and (rs_v >= 1.5)
+                and (pct_v < LIMIT_UP_SURGE_PCT)
+                and (self.is_tier1 or t5d_v >= 100 or i5d_v >= 300)
+            )
+            storm_safe_carrier_flags.append(is_safe_haven)
+
+        self.df['Is_Overheat_LimitUp_Risk'] = overheat_climax_flags
+        self.df['Is_Storm_Safe_Carrier'] = storm_safe_carrier_flags
+
     def _prepare_weekly_indicators(self):
         """合成週K線數據並計算週線趨勢"""
         try:
@@ -1082,12 +1125,18 @@ class KaiserTradeEngine:
         if score > 0 and is_pure_bull and dif_val > 0:
             score += 15
 
-        # 乖離過熱理性扣分與 v11.0~v11.5 結構因子加減分
+        # 乖離過熱理性扣分與 v11.0~v11.6 結構因子加減分
         ma60_bias = safe_float(curr.get('MA60_Bias', 0))
         gain_20d = safe_float(curr.get('Gain_20D', 0))
         if score > 0:
-            if ma60_bias > 18.0 or gain_20d > 25.0:
+            if bool(curr.get('Is_Overheat_LimitUp_Risk', False)):
+                # 🌟 v11.6【佳世達/智原條款】：高乖離 (>=20%) 且單日急拉漲停 (>=8.5%)，防隔日沖多殺多扣減 30 分
+                score -= OVERHEAT_CLIMAX_PENALTY
+            elif ma60_bias > 18.0 or gain_20d > 25.0:
                 score -= 20
+            # 🌟 v11.6【遠傳/統一/彰銀條款】：大盤逆風時，低乖離 (<=10%) 逆勢抗跌良駒/鎖碼股給予 +20 分避風港加權
+            if bool(curr.get('Is_Storm_Safe_Carrier', False)):
+                score += STORM_SAFE_CARRIER_BONUS
             # 🌟 v10.9, v11.4 & v11.5 漸進式套牢風險折價 vs【謝氏良性換手過峰豁免權】
             if bool(curr.get('Has_Hist_Trap_Peak', False)) and safe_float(curr.get('Hist_Peak_Dist_Pct', 999.0)) <= HEADROOM_WARN_PCT:
                 if bool(curr.get('Is_Benign_Peak_Handover', False)):
@@ -1177,6 +1226,12 @@ class KaiserTradeEngine:
                         final_score = min(final_score, 65)
                     else:
                         final_score = min(final_score, 80)
+                # 🌟 v11.6【佳世達/智原條款】：高乖離 (>=20%) 單日漲停/急漲股，於大盤逆風或缺乏投信波段鎖碼時，強制封頂 85 分 (退居觀察區、不佔 TOP 3 核心席次)
+                if bool(self.df['Is_Overheat_LimitUp_Risk'].iloc[i]):
+                    m_reg_i = str(self.df['Market_Regime_Tag'].iloc[i])
+                    t5d_i = safe_float(self.df['Trust_5D_Lots'].iloc[i], 0.0) if 'Trust_5D_Lots' in self.df.columns else 0.0
+                    if m_reg_i == "🔴 逆風" or t5d_i < 300:
+                        final_score = min(final_score, STORM_OVERHEAT_CAP_SCORE)
             else:
                 final_score = base_score
             scores.append(final_score)
@@ -1229,7 +1284,13 @@ class KaiserTradeEngine:
             sc = scores[i]
             curr = self.df.iloc[i]
             bias = safe_float(curr.get('MA60_Bias', 0))
-            overheat_note = f" (⚠️ 季線正乖離+{bias:.1f}%過大，嚴禁開盤追高，限回測防守)" if bias > 18.0 else ""
+            is_climax_i = bool(curr.get('Is_Overheat_LimitUp_Risk', False))
+            if is_climax_i:
+                overheat_note = f" 🚨【佳世達/智原條款：季線乖離+{bias:.1f}%且單日急漲，嚴防隔日沖多殺多！嚴禁早盤A軌追高，次日壓在VWAP水下強制放棄B-1接刀】"
+            elif bias > 18.0:
+                overheat_note = f" (⚠️ 季線正乖離+{bias:.1f}%過大，嚴禁開盤追高，限回測防守)"
+            else:
+                overheat_note = ""
             century_note = " ⚠️ 逼近整數大關 (嚴禁早盤追高，限回測支撐掛單)" if bool(curr.get('Is_Near_Century_Hurdle', False)) else ""
             
             # 1. 警戒賣出：黑K、破趨勢線或負分
@@ -1277,9 +1338,10 @@ class KaiserTradeEngine:
             elif sc >= 100:
                 flow = "新起漲先鋒"
                 if self.is_tier1:
-                    strat = f"🚀 軌道 A：波段推進 (明日09:30站穩開盤價，平盤至+1~2檔動態試單){overheat_note}{century_note}"
+                    haven_tag = " 🛡️【逆風低乖離避風港】" if bool(curr.get('Is_Storm_Safe_Carrier', False)) else ""
+                    strat = f"🚀 軌道 A：波段推進{haven_tag} (明日09:30站穩當日VWAP水上試單；在手良駒遇早盤急殺待縮量站回VWAP可買1張子單做T降成本){overheat_note}{century_note}"
                 else:
-                    strat = f"⚡ 軌道 B：敏捷狙擊 (短打快進快出，回測發動K 1/2 分批承接，嚴守發動K低點){overheat_note}{century_note}"
+                    strat = f"⚡ 軌道 B：敏捷狙擊 (B-1回測發動K 1/2 且站穩當日VWAP承接，早盤浮盈+1.2%~1.5%觸發晶技條款鎖利/移保本){overheat_note}{century_note}"
             elif sc >= 75:
                 flow = "主升段續抱"
                 strat = f"📈 軌道 A：持股續抱 (沿 5MA 推進，波段防守點設 10MA 或保本線){overheat_note}{century_note}"

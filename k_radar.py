@@ -14,7 +14,7 @@ from scan_orchestrator import TaiwanStockDataFetcher
 # ==========================================
 # 1. 系統設定與存檔設定
 # ==========================================
-st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v11.5 謝佳穎主控盤量價心法・良性換手過峰與凹洞量旗艦版)", layout="wide")
+st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v11.6 謝佳穎主控量價・防隔日沖封頂與逆風良駒避風港旗艦版)", layout="wide")
 
 CONFIG_FILE = "user_settings.json"
 CACHE_FILES = {
@@ -430,10 +430,10 @@ st.markdown("""
         <span style="font-size: 2.6rem; filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.4));">📡</span>
         <div>
             <h1 style="color: #F8FAFC; font-size: 2.25rem; font-weight: 900; margin: 0; padding: 0; line-height: 1.2; letter-spacing: 0.5px;">
-                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v11.5 主控量價旗艦版</span>
+                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v11.6 逆風良駒與防隔日沖旗艦版</span>
             </h1>
             <div style="color: #94A3B8; font-size: 1.02rem; font-weight: 600; margin-top: 4px;">
-                全市場多空掃描雷達 ｜ 謝佳穎主控盤量價心法 ｜ 富邦哨兵 v3.7 股性定錨引擎
+                全市場多空掃描雷達 ｜ 謝佳穎主控盤量價心法 ｜ 佳世達/智原防隔日沖 ＆ 富邦哨兵 v3.8 股性定錨引擎
             </div>
         </div>
     </div>
@@ -446,11 +446,12 @@ st.markdown("""
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #F59E0B; padding: 14px 18px; border-radius: 8px; margin: 8px 0 14px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.25rem; font-weight: 800; color: #FBBF24; display: flex; align-items: center; gap: 8px;">
-        <span>🚀 Kaiser 量化交易系統 v11.5 旗艦版 (2026-10-22 最新升級：【謝佳穎主控盤量價心法】1.20x/1.382x 分級攻擊量、0.618 右峰換手豁免、日K凹洞量洗盤止穩)</span>
+        <span>🚀 Kaiser 量化交易系統 v11.6 旗艦版 (2026-10-30 最新升級：【佳世達/智原防隔日沖封頂 85 分】、【遠傳/彰銀逆風低乖離避風港 +20 分】、【良駒破底翻做 T ＆ 晶技微摸魚指引】)</span>
     </div>
     <div style="font-size: 0.95rem; color: #E2E8F0; margin-top: 8px; line-height: 1.6;">
-        <b style="color: #FDE68A;">【v11.5 七大核心精華說明】</b><br>
-        🔥 <b>謝佳穎主控盤量價心法 (v11.5 新增)</b>：對齊富邦哨兵 v3.7 分級攻擊量門檻（大航母良駒 &ge; 1.20x、中小型轉折與烈馬 &ge; 1.382x 5日均量）、右峰量 &ge; 左峰 0.618 倍且法人鎖碼享「良性換手過峰豁免權（不誤殺緯創與統一）」、日K級「🐊 凹洞量洗盤止穩 (+25分)」自動標記 B-1 軌伏擊買點<br>
+        <b style="color: #FDE68A;">【v11.6 八大核心精華說明】</b><br>
+        🛡️ <b>高乖離漲停防隔日沖 ＆ 逆風避風港加權 (v11.6 新增)</b>：季線乖離 &ge; 20% 且單日急漲 &ge; 8.5% 之高危隔日沖股扣 30 分並於逆風/無投信鎖碼時強制封頂 85 分（佳世達/智原條款）；大盤逆風時對季線乖離 &le; 10% 且逆勢抗跌之鎖碼良駒加權 +20 分（遠傳/統一/彰銀條款），並全面嵌入「良駒站回 VWAP 做 T 降成本」與「晶技條款早盤微摸魚鎖利」實戰指引<br>
+        🔥 <b>謝佳穎主控盤量價心法 (v11.5 核心)</b>：對齊富邦哨兵 v3.8 分級攻擊量門檻（大航母良駒 &ge; 1.20x、中小型轉折與烈馬 &ge; 1.382x 5日均量）、右峰量 &ge; 左峰 0.618 倍且法人鎖碼享「良性換手過峰豁免權（不誤殺緯創與統一）」、日K級「🐊 凹洞量洗盤止穩 (+25分)」自動標記 B-1 軌伏擊買點<br>
         📦 <b>四大砲灰防護 (v11.0~v11.4)</b>：近 40 日箱型中軸區 (35%~65%) 扣 15 分、逼近 100/200/500/1000 元整數大關 &le;4% 扣 15 分禁早盤追高、三大法人 5 日實質鎖碼 (+15分) vs 假突破隔日沖 (-20分)、大盤逆風日個股 RS &ge; +2.0% 逆勢突圍 (+15分)<br>
         🏛️ <b>被動資金矩陣</b>：納入 0050 / 0051 / 高股息 / 科技成長 ETF 權值標籤，精準鎖定投信與被動買盤溢價 (+10~+15分)<br>
         🌊 <b>波段主升位階與季線斜率</b>：5日季線斜率下彎反壓扣 15 分並降階；MACD 水下弱反彈封頂 90 分；水上金叉四線多頭排列加 15 分真主升溢價<br>
@@ -477,12 +478,17 @@ with st.sidebar:
     st.markdown("""
     <div style="background: linear-gradient(135deg, #2E1065 0%, #0F172A 100%); border: 1.5px solid #A855F7; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; text-align: center; box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);">
         <div style="font-size: 0.75rem; color: #C084FC; font-weight: 800; letter-spacing: 0.8px;">QUANTITATIVE RADAR</div>
-        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">⚡ Kaiser v11.5 主控量價旗艦版</div>
-        <div style="font-size: 0.75rem; color: #94A3B8;">2026-10-22 謝佳穎主控量價與哨兵v3.7同步</div>
+        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">⚡ Kaiser v11.6 逆風良駒旗艦版</div>
+        <div style="font-size: 0.75rem; color: #94A3B8;">2026-10-30 防隔日沖封頂與哨兵v3.8同步</div>
     </div>
     """, unsafe_allow_html=True)
-    with st.expander("📋 v11.5 & v11.0 升級詳細規範 (謝佳穎主控量價/0.618換手豁免/凹洞量/四大砲灰防護)", expanded=False):
+    with st.expander("📋 v11.6 ~ v11.0 升級詳細規範 (防隔日沖封頂/逆風良駒加權/謝氏量價/四大砲灰防護)", expanded=False):
         st.markdown("""
+        **【v11.6 Kaiser 旗艦版 實戰覆盤進化摘要 (2026-10-30)】**
+        * 🚨 **【佳世達/智原條款：高乖離單日漲停防隔日沖封頂 (`STORM_OVERHEAT_CAP_SCORE = 85`)】**：當季線正乖離 `>= 20.0%`（或 20 日漲幅 `>= 28%`）且當日急拉漲停/準漲停（`>= 8.5%`）時，先扣 30 分；若處於 `🔴 逆風` 或缺乏投信 5 日波段鎖碼（`< 300 張`），強制封頂 **85 分**退居觀察區，杜絕高乖離隔日沖高危股霸佔 TOP 3！
+        * 🛡️ **【遠傳/統一/彰銀條款：逆風低乖離良駒避風港加權 (`+20 分`)】**：大盤處於 `🔴 逆風` 時，針對季線水上低乖離（`0% ~ 10.0%`）、守穩 20 日 MVWAP、逆勢抗跌（`RS >= +1.5%`）之權值良駒或法人鎖碼股額外加 20 分，保送真正抗跌護城河標的進入 TOP 3！
+        * 🔄 **【微星/大聯大/0050 良駒做 T ＆ 晶技微摸魚條款】**：進場策略指引全面嵌入「站穩當日 VWAP 水上」、「在手良駒早盤急殺後縮量站回 VWAP 買 1 張子單做 T 降成本」與「早盤浮盈 +1.2%~1.5% 剛性微摸魚鎖利」。
+
         **【v11.5 Kaiser 旗艦版 謝佳穎主控盤量價升級摘要 (2026-10-22)】**
         * 🔥 **【依股性分級主控攻擊量門檻 (`1.20x` vs `1.382x`)】**：與富邦哨兵 v3.7 100% 同步！權值與大航母良駒 (`Tier 1 / CARRIER`) 攻擊 K 量能門檻為 `>= 1.20x` 5日均量；中小型轉折與烈馬 (`Tier 2 / PIVOT & VOLATILE`) 嚴格要求黃金分割攻擊量 `>= 1.382x` 5日均量。
         * 🏔️ **【0.618 右峰量縮背離 ＋ 良性換手過峰豁免權】**：逼近 20 日左峰天量前高時，若右峰量 `< 左峰天量 × 0.618` 判定為無量撞頂封頂 65 分（大成鋼條款）；但若右峰量 `>= 0.618 左峰量`（或達 `>= 1.382x` 攻擊量）、無長上影線且法人 5 日鎖碼為正（如緯創 3231、統一 1216），啟動「良性換手過峰豁免權」，不封頂、滿分保送 TOP 3！
@@ -909,7 +915,7 @@ if analyze_btn or resume_btn:
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #EA580C; padding: 14px 18px; border-radius: 8px; margin: 12px 0 8px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.22rem; font-weight: 800; color: #FB923C; display: flex; align-items: center; gap: 8px;">
-        <span>📖 Kaiser 量化交易實戰戰術手冊 (v11.5 謝佳穎主控盤量價心法・良性換手過峰與凹洞量旗艦版)</span>
+        <span>📖 Kaiser 量化交易實戰戰術手冊 (v11.6 謝佳穎主控量價・防隔日沖封頂與良駒做T旗艦版)</span>
     </div>
     <div style="font-size: 0.95rem; color: #CBD5E1; margin-top: 4px;">
         涵蓋 <b>大底破繭、順勢強攻、多頭吞噬、謝氏凹洞量洗盤止穩</b> 量化定義，<b>【軌道 A 波段推進 vs 軌道 B 敏捷快打】雙軌實戰進場掛單原則</b>，<b>波段主升位階與季線斜率過濾</b>，以及 <b>四大防線嚴格風控紀律</b>。（預設折疊收合，請點擊下方展開詳細研讀）
@@ -919,7 +925,7 @@ st.markdown("""
 
 with st.expander("👉 點擊展開／收合【完整實戰戰術手冊與量化規則指南】", expanded=False):
     st.markdown('''
-        ### 🎯 一、 核心型態判讀與實戰戰術指引 (Kaiser v11.5 主控量價融合戰法)
+        ### 🎯 一、 核心型態判讀與實戰戰術指引 (Kaiser v11.6 主控量價與審慎樂觀做T戰法)
         * 👑 **大底破繭 (長期整理突破)**：40～60 天以上長期橫盤打底（振幅 <= 22%）、月線與季線緊密糾結（<= 4.0%）後，首度帶量長紅突破箱頂第一根！基期極低、籌碼洗淨，期望值最高。
         * 🚀⚡ **順勢強攻 (突破高點 / 扭轉突破)**：季線之上的攻擊K線（Tier 1 權值良駒量能 >= 1.20x、Tier 2 中小型股黃金分割量能 >= 1.382x），已突破近 20 日高點，或在下降趨勢中出現結構扭轉破底翻起漲。
         * 🐊 **多頭蓄勢 (謝氏凹洞量洗盤止穩)**：長紅突破後拉回守穩季線、20日MVWAP 與突破紅K低點，成交量急縮至 5日均量 <= 55% 且收紅或留長下影線 (+25分加權)，為隔日 09:30～10:15 B-1 軌最佳右側確認伏擊點！

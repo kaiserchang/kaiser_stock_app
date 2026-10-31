@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-Kaiser 量化交易系統 v11.0 - 核心演算法單元驗證腳本 (全 14 項驗證套件)
+Kaiser 量化交易系統 v11.6 - 核心演算法單元驗證腳本 (全 18 項驗證套件)
 涵蓋：
 - 測試 1~10: v9.2 ~ v10.9 黑K校準、慢牛門檻、ETF分級、博大條款、萬海三維冤魂隔離、和碩回測保護、聚陽條款
 - 測試 11: v11.0 模組一【緯創條款】近 40 日箱型位階因子 (中軸扣 15 分不歸零 vs 箱底支撐加 10 分)
 - 測試 12: v11.0 模組二【精成科條款】重大跳動整數關卡緩衝機制 (逼近百元大關 <= 4% 扣 15 分並附加嚴禁早盤追高警示)
 - 測試 13: v11.0 模組三 三大法人 5 日實質鎖碼權重 (5日鎖碼 +15 分 vs 單日爆量但5日法人淨賣超防隔日沖 -20 分)
 - 測試 14: v11.0 模組四 大盤氣候與個股相對強度 (RS) 探針 (逆風日 RS >= +2.0% 逆勢突圍 +15 分)
+- 測試 15: v11.5 【謝氏良性換手過峰豁免權】(右峰量 >= 0.618 左峰量 + 法人5日鎖碼 -> 豁免 80 分封頂，拿 155 滿分)
+- 測試 16: v11.5 【謝氏日K級凹洞量洗盤止穩】(+25 分加權，推送至 B-1 核心伏擊池)
 """
 import sys, os
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -52,7 +54,7 @@ def test_tier1_dynamic_attack_k():
     opens = [120.0] * 24 + [120.0]
     highs = [120.5] * 24 + [121.8]
     lows = [119.5] * 24 + [120.0]
-    volumes = [5000000] * 24 + [7000000] # 放量 1.4倍 (>= 1.15倍)
+    volumes = [5000000] * 24 + [7000000] # 放量 1.4倍 (>= 1.20倍)
     df3 = pd.DataFrame({
         'Open': opens, 'High': highs, 'Low': lows, 'Close': closes, 'Volume': volumes
     }, index=dates)
@@ -181,7 +183,6 @@ def test_v109_three_dimensional_supply_and_pullback():
 
 def test_v110_box_position_factor():
     # 測試 11: v11.0 模組一【緯創條款】近 40 日箱型位階因子
-    # 模擬緯創 (3231) 近 40 日高低區間為 175.0 ~ 200.0 元，今日收 188.50 元 (位階 54.0% 落入 35%~65% 箱型中軸區)
     dates = pd.date_range('2026-08-01', periods=45, freq='B')
     closes = [176.0]*10 + [198.0]*5 + [182.0]*29 + [188.5]
     opens  = [175.5]*10 + [197.0]*5 + [181.5]*29 + [185.0]
@@ -200,7 +201,6 @@ def test_v110_box_position_factor():
 
 def test_v110_century_hurdle_buffer():
     # 測試 12: v11.0 模組二【精成科條款】重大跳動整數關卡緩衝機制
-    # 模擬精成科 (6191) 由下往上漲至 96.80 元 (距離 100 元整數大關 3.2% <= 4.0%)
     dates = pd.date_range('2026-08-01', periods=45, freq='B')
     closes = [85.0]*20 + [90.0]*24 + [96.8]
     opens  = [84.5]*20 + [89.5]*24 + [92.5]
@@ -228,13 +228,11 @@ def test_v110_institutional_5d_lock():
         'Volume':[5000000]*29 + [10000000]
     }, index=dates)
 
-    # 情境 A: 5日外資+投信連續買超鎖碼
     df_lock = base_df.copy()
-    df_lock['Foreign_Buy'] = [500000]*30   # 每日 +500 張
-    df_lock['Trust_Buy'] = [200000]*30     # 每日 +200 張
+    df_lock['Foreign_Buy'] = [500000]*30
+    df_lock['Trust_Buy'] = [200000]*30
     res_lock = KaiserTradeEngine(df_lock, stock_code='2303', stock_name='聯電').run_analysis()
 
-    # 情境 B: 今日爆量長紅，但過去 4 日法人大賣超導致 5 日法人累積為負 (-1800 張)
     df_fake = base_df.copy()
     df_fake['Foreign_Buy'] = [0]*25 + [-800000, -800000, -800000, -600000, 1200000]
     df_fake['Trust_Buy'] = [0]*30
@@ -256,10 +254,9 @@ def test_v110_market_regime_and_rs():
         'Open': [100.0]*29 + [100.5],
         'High': [101.0]*29 + [103.0],
         'Low':  [99.5]*29  + [100.0],
-        'Close':[100.0]*29 + [102.5], # 個股漲 +2.5%
+        'Close':[100.0]*29 + [102.5],
         'Volume':[6000000]*29 + [9000000]
     }, index=dates)
-    # 模擬大盤重挫 -1.5% (逆風)，個股漲 +2.5% -> RS = +4.0% >= +2.0%
     res_rs = KaiserTradeEngine(df_rs, stock_code='2881', stock_name='富邦金', market_pct=-1.5, market_regime='🔴 逆風').run_analysis()
     rs_val = res_rs['RS_Value'].iloc[-1]
     rs_tag = res_rs['RS_Status_Tag'].iloc[-1]
@@ -268,6 +265,79 @@ def test_v110_market_regime_and_rs():
     assert rs_val == 4.0, f"RS 應為 +4.0%，實際為 {rs_val}%"
     assert "🛡️ 逆勢突圍" in rs_tag, f"RS 狀態應為 🛡️ 逆勢突圍，實際為 {rs_tag}"
     print(f"✅ 測試 14 通過: 【v11.0 大盤氣候與RS探針】大盤『{m_tag}』下個股觸發『{rs_tag}』(+15分逆勢加權)")
+
+def test_v115_xie_master_volume_and_cave_vol():
+    dates = pd.date_range('2026-08-01', periods=40, freq='B')
+    closes = [175.0]*10 + [198.0] + [180.0]*28 + [195.0]
+    highs  = [176.0]*10 + [200.0] + [182.0]*28 + [196.0]
+    lows   = [174.0]*10 + [192.0] + [178.0]*28 + [186.0]
+    opens  = [175.0]*10 + [193.0] + [180.0]*28 + [187.0]
+    vols   = [25000000]*10 + [90000000] + [30000000]*28 + [80683000]
+    f_buy  = [0]*35 + [10000000, 10000000, 8000000, 9000000, 19915000]
+    t_buy  = [0]*35 + [500000, 500000, 500000, 500000, 1882000]
+    df_w = pd.DataFrame({'Open': opens, 'High': highs, 'Low': lows, 'Close': closes, 'Volume': vols, 'Foreign_Buy': f_buy, 'Trust_Buy': t_buy}, index=dates)
+    res_w = KaiserTradeEngine(df_w, stock_code='3231', stock_name='緯創').run_analysis()
+    last_w = res_w.iloc[-1]
+    sc_w = last_w['RecommendationScore']
+    assert bool(last_w['Is_Benign_Peak_Handover']) == True, "緯創帶量換手且法人鎖碼應觸發良性換手過峰豁免權"
+    assert sc_w >= 115, f"緯創良性換手過峰應豁免80分封頂並拿高分 >=115，實際為 {sc_w}"
+    print(f"✅ 測試 15 通過: 【v11.5 謝氏良性換手過峰豁免】緯創右峰量達左峰90%>=61.8%且法人鎖碼，豁免封頂榮獲 {sc_w} 分！主控量態=『{last_w['Master_Vol_Tag']}』")
+
+    closes_c = [80.0]*38 + [86.0, 84.5]
+    highs_c  = [81.0]*38 + [86.5, 85.0]
+    lows_c   = [79.0]*38 + [80.5, 83.2]
+    opens_c  = [80.0]*38 + [80.8, 84.2]
+    vols_c   = [10000000]*38 + [35000000, 7500000]
+    df_c = pd.DataFrame({'Open': opens_c, 'High': highs_c, 'Low': lows_c, 'Close': closes_c, 'Volume': vols_c}, index=dates)
+    res_c = KaiserTradeEngine(df_c, stock_code='3706', stock_name='神達').run_analysis()
+    last_c = res_c.iloc[-1]
+    sc_c = last_c['RecommendationScore']
+    assert bool(last_c['Is_Daily_Cave_Volume']) == True, "突破後量縮留腳應識別為日K凹洞量洗盤止穩"
+    assert sc_c >= 75, f"日K凹洞量洗盤止穩應加權 +25 分達 >=75 分，實際為 {sc_c}"
+    print(f"✅ 測試 16 通過: 【v11.5 謝氏日K凹洞量洗盤止穩】神達突破後量縮留腳獲 +25 分加權達 {sc_c} 分！指引=『{last_c['EntryStrategy']}』")
+
+def test_v116_qisda_faraday_overheat_limitup_and_safe_carrier():
+    # 測試 17: v11.6【佳世達/智原條款】大盤逆風下，季線正乖離 > 20% 且單日漲停 (>=8.5%) 高危隔日沖股，強制扣分並封頂 85 分
+    dates = pd.date_range('2026-08-01', periods=65, freq='B')
+    closes_qf = [38.0]*50 + [42.0]*14 + [50.8]  # 前日 46.2 -> 50.8 (+9.96% 漲停)，MA60 約 39.2，乖離 > +27%
+    closes_qf[-2] = 46.2
+    opens_qf  = [38.0]*50 + [41.8]*14 + [46.8]
+    highs_qf  = [38.5]*50 + [42.5]*14 + [50.8]
+    lows_qf   = [37.5]*50 + [41.5]*14 + [46.5]
+    vols_qf   = [10000000]*64 + [45000000]
+    f_buy_qf  = [0]*60 + [-2000000, -1000000, -1000000, -500000, 15000000] # 單日外資隔日沖急買、無投信鎖碼
+    t_buy_qf  = [0]*65
+    df_qf = pd.DataFrame({
+        'Open': opens_qf, 'High': highs_qf, 'Low': lows_qf, 'Close': closes_qf, 'Volume': vols_qf,
+        'Foreign_Buy': f_buy_qf, 'Trust_Buy': t_buy_qf
+    }, index=dates)
+    res_qf = KaiserTradeEngine(df_qf, stock_code='2352', stock_name='佳世達', market_pct=-2.1, market_regime='🔴 逆風').run_analysis()
+    last_qf = res_qf.iloc[-1]
+    sc_qf = last_qf['RecommendationScore']
+    strat_qf = last_qf['EntryStrategy']
+    assert bool(last_qf['Is_Overheat_LimitUp_Risk']) == True, "季線乖離>20%且單日漲停應觸發 Is_Overheat_LimitUp_Risk"
+    assert sc_qf <= 85, f"逆風高乖離漲停股應封頂 85 分退居觀察區，實際為 {sc_qf}"
+    assert "佳世達/智原條款" in strat_qf and "嚴防隔日沖多殺多" in strat_qf, f"指引應包含佳世達/智原條款防隔日沖警語，實際為 {strat_qf}"
+    print(f"✅ 測試 17 通過: 【v11.6 佳世達/智原高乖離漲停防隔日沖】乖離+{last_qf['MA60_Bias']}% 單日漲停於逆風日強制封頂 {sc_qf} 分 (不進TOP3)，指引附加防隔日沖警語！")
+
+    # 測試 18: v11.6【遠傳/統一/彰銀條款】大盤逆風下，低乖離 (<=10%) 逆勢突圍 + 投信鎖碼大航母良駒，獲 +20 分避風港加權直衝高分
+    closes_fe = [90.0]*50 + [92.0]*14 + [94.6]  # 季線約 90.5，乖離約 +4.5% (<=10%)，單日穩健上漲 +2.8%
+    opens_fe  = [90.0]*50 + [91.8]*14 + [92.2]
+    highs_fe  = [90.5]*50 + [92.5]*14 + [94.8]
+    lows_fe   = [89.5]*50 + [91.5]*14 + [92.0]
+    vols_fe   = [8000000]*64 + [15000000]
+    f_buy_fe  = [1000000]*65
+    t_buy_fe  = [800000]*65
+    df_fe = pd.DataFrame({
+        'Open': opens_fe, 'High': highs_fe, 'Low': lows_fe, 'Close': closes_fe, 'Volume': vols_fe,
+        'Foreign_Buy': f_buy_fe, 'Trust_Buy': t_buy_fe
+    }, index=dates)
+    res_fe = KaiserTradeEngine(df_fe, stock_code='4904', stock_name='遠傳', market_pct=-2.1, market_regime='🔴 逆風').run_analysis()
+    last_fe = res_fe.iloc[-1]
+    sc_fe = last_fe['RecommendationScore']
+    assert bool(last_fe['Is_Storm_Safe_Carrier']) == True, "低乖離逆勢抗跌鎖碼良駒應觸發 Is_Storm_Safe_Carrier"
+    assert sc_fe > sc_qf + 40, f"逆風避風港良駒遠傳 ({sc_fe}分) 應大幅領先高乖離隔日沖股 ({sc_qf}分)"
+    print(f"✅ 測試 18 通過: 【v11.6 遠傳/彰銀逆風低乖離避風港加權】乖離+{last_fe['MA60_Bias']}% 逆勢良駒榮獲 {sc_fe} 分，大幅超越高乖離隔日沖股 ({sc_qf}分)！")
 
 if __name__ == '__main__':
     test_bearish_calibration()
@@ -279,4 +349,6 @@ if __name__ == '__main__':
     test_v110_century_hurdle_buffer()
     test_v110_institutional_5d_lock()
     test_v110_market_regime_and_rs()
-    print("🎉 Kaiser v11.0 全部 14 項單元測試驗證 100% 通過！")
+    test_v115_xie_master_volume_and_cave_vol()
+    test_v116_qisda_faraday_overheat_limitup_and_safe_carrier()
+    print("🎉 Kaiser v11.6 全部 18 項單元測試驗證 100% 通過！")

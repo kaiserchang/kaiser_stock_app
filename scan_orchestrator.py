@@ -1,5 +1,20 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+Kaiser 量化交易系統 v11.7 極速渦輪旗艦版 - 資料調度與雙核校正引擎 (scan_orchestrator.py)
+================================================================================
+版本：v11.7 Kaiser 極速渦輪旗艦版 (2026-11-02)
+核心升級：
+1. 【上市 .TW / 上櫃 .TWO 智慧直連路由】：直接運用開局預載之證交所 (TWSE) 與櫃買中心 (TPEx) 官方收盤大表 (`official_quotes['source']`)，自動識別上市或上櫃代碼，徹底消除全市場 850 檔上櫃股先撞牆 `.TW` 3 次（省下逾 2,550 次無效跨國請求）之延遲！
+2. 【多執行緒安全快取鎖 (`_inst_lock` / `_quotes_lock`) ＆ 基準日鎖定】：開局單次預載全市場三大法人買賣超 (`T86`/`3itrade`) 與外資持股 (`MI_QFIIS`/`qfii`) 後即鎖定 `default_inst_date`，杜絕多執行緒開局搶抓風暴及停牌股舊日期重複爬蟲。
+3. 【FinMind 投信 60 日鎖碼「真熔斷」修復 ＋ 多頭潛力股智慧按需查詢】：修復原先僅捕捉 `timeout` 例外而漏抓 HTTP `402/429` 限流狀態碼之假熔斷漏洞；並優先針對「當日投信有動作或股價處於季線支撐區以上」之多頭潛力股查詢 60 日累積鎖碼，保護免費配額不被空頭殭屍股耗盡。
+4. 【HTTP Keep-Alive 連線池重用】：全實例共用 `HTTPAdapter(pool_connections=25, pool_maxsize=25)`，免除數千次重複 TCP/SSL 握手開銷。
+================================================================================
+"""
 import io
 import csv
+import threading
+from requests.adapters import HTTPAdapter
 import pandas as pd
 import numpy as np
 try:
@@ -28,6 +43,7 @@ class TaiwanStockDataFetcher:
     def __init__(self, enable_institutional=True):
         self.enable_institutional = enable_institutional
         self.institutional_cache = {}
+        self.default_inst_date = None
         self.trust_60d_cache = {}
         self.twse_blocked = False
         self.finmind_blocked = False
@@ -35,6 +51,14 @@ class TaiwanStockDataFetcher:
         self.official_quotes = {}
         self.official_quotes_date = None
         self.official_quotes_loaded = False
+        self._quotes_lock = threading.Lock()
+        self._inst_lock = threading.Lock()
+        self._finmind_lock = threading.Lock()
+        self.http_session = requests.Session()
+        self.http_session.trust_env = False
+        adapter = HTTPAdapter(pool_connections=25, pool_maxsize=25)
+        self.http_session.mount('https://', adapter)
+        self.http_session.mount('http://', adapter)
         
         # 雲端境外 IP 探針檢測
         if not self.enable_institutional:
@@ -74,6 +98,12 @@ class TaiwanStockDataFetcher:
             return {}
         if self.official_quotes_loaded and self.official_quotes:
             return self.official_quotes
+        with self._quotes_lock:
+            if self.official_quotes_loaded and self.official_quotes:
+                return self.official_quotes
+            return self._load_official_latest_quotes_unlocked()
+
+    def _load_official_latest_quotes_unlocked(self):
 
         import zoneinfo
         tz_taipei = zoneinfo.ZoneInfo("Asia/Taipei")
@@ -499,19 +529,32 @@ class TaiwanStockDataFetcher:
             df = pd.DataFrame()
             data_source = "Yahoo"
             
-            for suffix in [".TW", ".TWO"]:
+            # 🌟 v11.7 智慧上市 (.TW) / 上櫃 (.TWO) 直連路由：
+            # 運用已預載之 official_quotes['source'] 直接決定優先後綴，省去 850 檔上櫃股先撞牆 .TW 3 次之無效請求！
+            off_info = self.official_quotes.get(stock_id)
+            if off_info and off_info.get('source') == 'TPEx':
+                suffixes_to_try = [".TWO", ".TW"]
+            elif off_info and off_info.get('source') == 'TWSE':
+                suffixes_to_try = [".TW", ".TWO"]
+            else:
+                suffixes_to_try = [".TW", ".TWO"]
+
+            for suffix in suffixes_to_try:
                 ticker = f"{stock_id}{suffix}"
-                
-                # 策略 1: 標準 yf.download (不傳入 requests.Session 避免 yfinance 0.2.36+ 衝突)
+                dl_exception = False
+                # 策略 1: 標準 yf.download
                 try:
                     df = yf.download(ticker, start=start_date, end=end_date, progress=False, threads=False)
                     if not df.empty and len(df) >= 20:
                         break
                 except Exception as e:
+                    dl_exception = True
                     logger.debug(f"yf.download failed for {ticker}: {e}")
 
-                # 策略 2: yf.Ticker.history(start, end)
-                if df.empty or len(df) < 20:
+                # 策略 2: 僅當 yf.download 發生例外或屬於官方已確認之對應市場後綴時，才啟動 Ticker.history 備援
+                # (避免將上市代碼拿去 .TWO 或上櫃代碼拿去 .TW 重複發送 3 次無效 404 請求)
+                is_known_primary_suffix = (off_info is not None and suffix == suffixes_to_try[0])
+                if (df.empty or len(df) < 20) and (dl_exception or is_known_primary_suffix):
                     try:
                         tk = yf.Ticker(ticker)
                         df = tk.history(start=start_date, end=end_date)
@@ -519,16 +562,6 @@ class TaiwanStockDataFetcher:
                             break
                     except Exception as e:
                         logger.debug(f"yf.Ticker history failed for {ticker}: {e}")
-
-                # 策略 3: yf.Ticker.history(period='1y')
-                if df.empty or len(df) < 20:
-                    try:
-                        tk = yf.Ticker(ticker)
-                        df = tk.history(period="1y")
-                        if not df.empty and len(df) >= 20:
-                            break
-                    except Exception as e:
-                        logger.debug(f"yf.Ticker 1y failed for {ticker}: {e}")
 
                 if not df.empty and len(df) >= 20:
                     break
@@ -612,9 +645,17 @@ class TaiwanStockDataFetcher:
                         df.iloc[-1, df.columns.get_loc('Trust_Hold_Shares')] = stock_inst.get('Trust_Hold_Shares', None)
 
                     if not self.finmind_blocked:
-                        trust_60d_lots = self.get_trust_60d_accum(stock_id, df)
-                        if trust_60d_lots is not None:
-                            df.iloc[-1, df.columns.get_loc('Trust_60D_Accum')] = trust_60d_lots
+                        # 🌟 v11.7 智慧按需查詢投信 60 日鎖碼：
+                        # 僅當「今日投信買賣超 != 0」、「外資大買 >= 500張」或「收盤價處於季線 95% 支撐位階以上」時才查詢 FinMind，
+                        # 避免將寶貴的公開 API 配額浪費在深跌破線且無投信著墨之空頭股上！
+                        c_last = float(df['Close'].iloc[-1])
+                        ma60_est = float(df['Close'].tail(60).mean()) if len(df) >= 20 else c_last
+                        t_today = stock_inst.get('Trust_Buy', 0) if stock_inst else 0
+                        f_today = stock_inst.get('Foreign_Buy', 0) if stock_inst else 0
+                        if (t_today != 0) or (f_today >= 500000) or (c_last >= ma60_est * 0.95):
+                            trust_60d_lots = self.get_trust_60d_accum(stock_id, df)
+                            if trust_60d_lots is not None:
+                                df.iloc[-1, df.columns.get_loc('Trust_60D_Accum')] = trust_60d_lots
                 except Exception as e:
                     logger.debug(f"整合三大法人數據至 {stock_id} 失敗: {e}")
 
@@ -980,7 +1021,17 @@ class TaiwanStockDataFetcher:
 
         if query_date_str in self.institutional_cache:
             return self.institutional_cache[query_date_str]
+        if self.default_inst_date and self.default_inst_date in self.institutional_cache:
+            return self.institutional_cache[self.default_inst_date]
 
+        with self._inst_lock:
+            if query_date_str in self.institutional_cache:
+                return self.institutional_cache[query_date_str]
+            if self.default_inst_date and self.default_inst_date in self.institutional_cache:
+                return self.institutional_cache[self.default_inst_date]
+            return self._get_institutional_data_unlocked(query_date_str, prev_date_str)
+
+    def _get_institutional_data_unlocked(self, query_date_str, prev_date_str):
         inst_dict = {}
         headers = {
             'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -1107,6 +1158,8 @@ class TaiwanStockDataFetcher:
                     }
 
         self.institutional_cache[query_date_str] = inst_dict
+        if not self.default_inst_date and inst_dict:
+            self.default_inst_date = query_date_str
         return inst_dict
 
     def get_trust_60d_accum(self, stock_id, df=None):
@@ -1128,39 +1181,52 @@ class TaiwanStockDataFetcher:
 
         accum_lots = None
 
-        # 1. 嘗試由 FinMind 取得近 60 個交易日投信買賣超
+        # 1. 嘗試由 FinMind 取得近 60 個交易日投信買賣超 (v11.7 共用連線池 ＋ HTTP 402/429 限流真熔斷保護)
         try:
             start_date = (datetime.now() - timedelta(days=120)).strftime('%Y-%m-%d')
             url = f"https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id={stock_clean}&start_date={start_date}"
-            session = requests.Session()
-            session.trust_env = False
             headers = {
                 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
                 'Accept': 'application/json'
             }
-            res = session.get(url, headers=headers, timeout=4)
+            res = self.http_session.get(url, headers=headers, timeout=2.5)
             if res.status_code == 200:
-                data = res.json().get('data', [])
-                trust_records = [r for r in data if r.get('name') == 'Investment_Trust']
-                if trust_records:
-                    trust_records = sorted(trust_records, key=lambda x: x.get('date', ''))
-                    trust_60 = trust_records[-60:]
-                    net_shares = sum(r.get('buy', 0) - r.get('sell', 0) for r in trust_60)
-                    accum_lots = int(round(net_shares / 1000.0))
-                    
-                    # 同步將歷史 Trust_Buy 填入 df (若日期吻合)
-                    if df is not None and not df.empty:
-                        date_to_buy = {r['date']: (r.get('buy', 0) - r.get('sell', 0)) for r in trust_records}
-                        for dt in df.index:
-                            dt_str = dt.strftime('%Y-%m-%d') if hasattr(dt, 'strftime') else str(dt)[:10]
-                            if dt_str in date_to_buy:
-                                df.loc[dt, 'Trust_Buy'] = date_to_buy[dt_str]
+                payload = res.json()
+                api_status = payload.get('status', 200)
+                api_msg = str(payload.get('msg', '')).lower()
+                if api_status in (402, 429, 403) or 'limit' in api_msg or 'upper' in api_msg:
+                    with self._finmind_lock:
+                        self.finmind_blocked = True
+                    logger.warning(f"⚡ FinMind 匿名配額已達上限 (status={api_status})，立即啟動全自動極速熔斷，改由官方 T86 單日籌碼接手！")
+                else:
+                    data = payload.get('data', [])
+                    trust_records = [r for r in data if r.get('name') == 'Investment_Trust']
+                    if trust_records:
+                        trust_records = sorted(trust_records, key=lambda x: x.get('date', ''))
+                        trust_60 = trust_records[-60:]
+                        net_shares = sum(r.get('buy', 0) - r.get('sell', 0) for r in trust_60)
+                        accum_lots = int(round(net_shares / 1000.0))
+                        
+                        # 同步將歷史 Trust_Buy 填入 df (若日期吻合)
+                        if df is not None and not df.empty:
+                            date_to_buy = {r['date']: (r.get('buy', 0) - r.get('sell', 0)) for r in trust_records}
+                            idx_strs = [dt.strftime('%Y-%m-%d') if hasattr(dt, 'strftime') else str(dt)[:10] for dt in df.index]
+                            t_col_idx = df.columns.get_loc('Trust_Buy')
+                            for row_i, dt_s in enumerate(idx_strs):
+                                if dt_s in date_to_buy:
+                                    df.iat[row_i, t_col_idx] = date_to_buy[dt_s]
+            elif res.status_code in (402, 429, 403, 500, 502, 503):
+                with self._finmind_lock:
+                    self.finmind_fail_count = getattr(self, 'finmind_fail_count', 0) + 1
+                    if res.status_code in (402, 429, 403) or self.finmind_fail_count >= 2:
+                        self.finmind_blocked = True
+                        logger.warning(f"⚡ FinMind API 觸發限流或阻擋 (HTTP {res.status_code})，已啟動全自動極速熔斷！")
         except Exception as e:
             logger.debug(f"FinMind 投信 60 日資料取得失敗 ({stock_clean}): {e}")
-            if 'timeout' in str(e).lower() or 'connect' in str(e).lower():
+            with self._finmind_lock:
                 self.finmind_fail_count = getattr(self, 'finmind_fail_count', 0) + 1
                 if self.finmind_fail_count >= 3:
-                    logger.warning("⚡ FinMind API 連續 3 次連線逾時，已啟動全自動極速熔斷，略過後續個股之 FinMind 查詢！")
+                    logger.warning("⚡ FinMind API 連續 3 次連線異常，已啟動全自動極速熔斷，略過後續個股之 FinMind 查詢！")
                     self.finmind_blocked = True
 
         # 2. 備援：若 df 內已有超過 5 天的歷史 Trust_Buy 資料，直接做 rolling sum
@@ -1357,7 +1423,7 @@ def run_market_scan(params):
                 # 🌟 取出我們剛剛在 DataFrame 埋入的來源標籤 
                 source_label = df_daily['Data_Source'].iloc[-1] if 'Data_Source' in df_daily.columns else "未知"
                 
-                engine = LinJiaYangEngine(df_daily)
+                engine = LinJiaYangEngine(df_daily, latest_only=True)
                 analysis_result = engine.run_analysis()
                 
                 latest_signal = analysis_result.iloc[-1]

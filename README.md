@@ -1,4 +1,4 @@
-# 📡 Kaiser 量化交易系統 (Kaiser-K-Trade Engine v11.7 極速渦輪引擎・謝佳穎主控盤量價心法、高乖離漲停防隔日沖封頂、逆風低乖離良駒避風港與哨兵v3.9股性定錨旗艦版)
+# 📡 Kaiser 量化交易系統 (Kaiser-K-Trade Engine v11.8 破繭獵手・告別高點老牛、大底破繭解封、底部糾結蓄勢與極速渦輪旗艦版)
 
 **全市場多空掃描雷達 ｜ 全週期主升浪戰情室 ｜ 謝佳穎主控量價引擎 ｜ 被動資金生態矩陣 ｜ 官方數據雙核校正引擎**  
 *Quantitative Trend Following, Master Volume-Price Action, Dual-Track Strategy, Market Style Radar & Dual-Core Market Data Engine for Taiwan Equities*

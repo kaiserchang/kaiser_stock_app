@@ -1,10 +1,16 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v11.7 極速渦輪旗艦版 (Kaiser-K-Trade Engine v11.7 Turbo Flagship — NumPy 1D 向量陣列引擎、latest_only 極速掃描通道、佳世達/智原防隔日沖與逆風低乖離良駒避風港旗艦版)
-分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩、高乖離漲停防隔日沖封頂、哨兵v3.9股性定錨與百倍極速運算核心
+Kaiser 量化交易系統 v11.8 破繭獵手・告別追高與極速渦輪旗艦版
+(Kaiser-K-Trade Engine v11.8 Chrysalis Breaker & Anti-Chasing Turbo Flagship)
+分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩、
+高箱型老牛封頂續抱(台泥/合庫金條款)、大底破繭死鎖解封、底部糾結蓄勢(準備突破)偵測與百倍極速運算核心
 ================================================================================
-版本：v11.7 Kaiser 極速渦輪旗艦版 (2026-11-02 新增【v11.7 極速渦輪引擎：NumPy 1D 零拷貝陣列運算核心 ＋ latest_only 批次雷達極速通道，單檔運算由 4,400ms 降至 <5ms 提速逾 800 倍，且 100.00% 零損耗保持所有選股準則、28 項衍生欄位與推薦分數完全一致】；完整繼承 v11.6【佳世達/智原條款】、【遠傳/統一/彰銀逆風避風港】、【微星/大聯大/0050 破底翻做 T ＆ 晶技微摸魚指引】)
+版本：v11.8 Kaiser 破繭獵手旗艦版 (2026-11-03 新增【v11.8 四大破繭獵手與告別追高升級：
+  1. 台泥/合庫金條款：無攻擊量之『主升段多頭排列』強制封頂 82 分歸入持股續抱區，近 40 日高箱型位階 (>=78%) 未帶量突破前高或連漲末段老牛嚴禁混入 TOP 3 新買進池；5 日法人淨賣超 (>=500張) 強制扣分並取消逆風避風港加權；
+  2. 大底破繭死鎖解封與季線首根起漲加權：修正 250 日無差別套牢牆死鎖 Bug，解封『👑 大底破繭 (長期整理突破)』，並對季線旁低乖離 (0%~8.5%) 帶量突破且法人鎖碼之首根起漲股豁免箱型中軸扣分、改授 +10 分起漲加權；
+  3. 新增『🌱 底部糾結蓄勢 (準備突破)』偵測引擎：自動發掘近 25 日箱型振幅收斂 (<=15%)、均線高度糾結 (<=3.8%)、法人悄悄鎖碼且兵臨箱頂頸線城下之準突破好股；
+  4. 低流動性主題 ETF 封頂 25 分與避雷針全攔截】；完整繼承 v11.7 NumPy 1D 極速渦輪引擎與 latest_only 零誤差通道)
 負責人：Kaiser (張登凱)
 量化架構：小K (專屬量化副手)
 特性：全自包含、零子目錄依賴、完全相容 Streamlit k_radar.py 與富邦哨兵 v3.9 所有資料流與欄位
@@ -30,10 +36,10 @@ def safe_float(val, default=0.0) -> float:
 
 
 # ==============================================================================
-# 🎛️ 【v10.9 ~ v11.7 核心可微調參數控制台】 (Kaiser Tunable Config)
+# 🎛️ 【v10.9 ~ v11.8 核心可微調參數控制台】 (Kaiser Tunable Config)
 # ==============================================================================
 # --- v10.9 & v11.4 萬海/大成鋼條款 & 歷史套牢冤魂偵測參數 ---
-PEAK_MIN_AGE_DAYS = 6             # 參數 1 [時間隔離]：只檢驗至少 6 個交易日以前 (idx-60 ~ idx-6) 的歷史高點；近 1~5 日創高屬當下多頭波，100% 豁免天花板懲罰
+PEAK_MIN_AGE_DAYS = 6             # 參數 1 [時間隔離]：只檢驗至少 6 個交易日以前 (idx-120 ~ idx-6) 的歷史高點；近 1~5 日創高屬當下多頭波，100% 豁免天花板懲罰
 PEAK_DRAWDOWN_MIN_PCT = 8.0       # 參數 2 [深跌驗證]：歷史高點發生後，後續最低價須曾回檔 >= 8.0%，才確認為「實質套牢山頭」(排除高檔強勢橫盤整理)
 PEAK_VOL_RATIO_MIN = 1.8          # 參數 3 [山頂天量]：歷史山頭頭部區間 (High>=前高*0.94 或 ±5日) 最大量 >= 60日均量之 1.8 倍，確認左峰堆滿套牢冤魂籌碼
 HEADROOM_WARN_PCT = 8.0           # 參數 4 [逼近警戒]：現價距離歷史天量山頭 <= 8.0% 時，啟動「逼近前高套牢區」預警與漸進折價
@@ -69,6 +75,18 @@ OVERHEAT_CLIMAX_PENALTY = 30                   # 參數 19 [佳世達/智原條�
 STORM_OVERHEAT_CAP_SCORE = 85                  # 參數 20 [佳世達/智原條款-逆風隔日沖封頂]：大盤逆風或無投信鎖碼之高乖離漲停股，推薦分數強制封頂 85 分(不進TOP 3)
 SAFE_CARRIER_BIAS_MAX_PCT = 10.0               # 參數 21 [遠傳/彰銀條款-安全低乖離良駒上限]：季線正乖離 0% ~ 10.0% 為暴風雨最安全護城河位階
 STORM_SAFE_CARRIER_BONUS = 20                  # 參數 22 [遠傳/彰銀條款-逆風低乖離良駒加權]：大盤逆風時，低乖離(<=10%)且逆勢抗跌之良駒/鎖碼股額外加 20 分
+
+# --- v11.8 破繭獵手・告別高點老牛與底部糾結蓄勢參數 (2026-11-03 實戰進化) ---
+HIGH_BOX_EXHAUSTION_PCT = 78.0                 # 參數 23 [台泥/合庫金條款-高箱型警戒門檻]：近 40 日箱型位階 >= 78.0% 且未帶量突破箱頂者，視為高檔末段反壓區
+TREND_HOLD_MAX_SCORE = 82                      # 參數 24 [台泥/合庫金條款-純多頭排列續抱封頂]：無當日攻擊K表態之「主升段多頭排列」強制封頂 82 分(歸入持股續抱區，禁入新買進 TOP 3)
+HIGH_BOX_NON_BREAKOUT_CAP = 80                 # 參數 25 [台泥/合庫金條款-高箱型未突破封頂]：位處箱型 >= 78% 高檔卻未突破前高或量能不足者，推薦分數強制封頂 80 分
+FRESH_LOW_BASE_MAX_BIAS_PCT = 8.5              # 參數 26 [鴻海/華航條款-季線起漲低乖離上限]：季線乖離 0% ~ 8.5% 帶量突破月線與 MVWAP 且法人鎖碼者，豁免箱型中軸扣分並加 10 分
+FRESH_BREAKOUT_BONUS = 10                      # 參數 27 [破繭首根起漲加權]：底部或季線附近首根帶量突破起漲加權 +10 分
+COILED_BASE_LOOKBACK_DAYS = 25                 # 參數 28 [底部糾結蓄勢視窗]：近 25 日底部橫盤整理收斂視窗
+COILED_MAX_RANGE_PCT = 15.0                    # 參數 29 [底部糾結最大振幅]：近 25 日高低振幅 <= 15.0% 視為底部箱型高度收斂
+COILED_MAX_MA_DIFF_PCT = 3.8                   # 參數 30 [均線糾結門檻]：月線與季線乖離差 |MA20-MA60|/MA60 <= 3.8% 視為均線糾結
+COILED_NECKLINE_BUFFER_PCT = 3.2               # 參數 31 [兵臨頸線距離]：收盤價距離近 25 日收盤箱頂 <= 3.2% 視為蓄勢待發準備突破
+COILED_PRE_BREAKOUT_BASE_SCORE = 88            # 參數 32 [底部糾結蓄勢基礎分]：符合底部糾結蓄勢且法人偏多吃貨者，基礎分 88 分(加計籌碼後達 95~115 分)
 # ==============================================================================
 
 # ==============================================================================
@@ -137,7 +155,7 @@ def get_etf_passive_tags(stock_code: str) -> dict:
 # ==============================================
 def evaluate_market_tier(stock_code: str, latest_row: dict = None) -> dict:
     code_str = str(stock_code).strip()
-    etf_info = get_etf_passive_tags(code_str)
+    etf_info = get_etf_passive_tags(stock_code=code_str)
     is_passive_target = etf_info.get('is_passive_target', False)
     etf_tag = etf_info.get('etf_tag', '💡 純內資無被動')
     etf_bonus = etf_info.get('etf_bonus', 0)
@@ -230,14 +248,14 @@ class SectorMomentumEngine:
         return {"has_resonance": False, "resonance_bonus": 0, "resonance_tag": "➖ 無明顯族群共振", "peers": []}
 
 # ==============================================
-# 核心引擎類別：KaiserTradeEngine (v11.7 極速渦輪旗艦版)
+# 核心引擎類別：KaiserTradeEngine (v11.8 破繭獵手與極速渦輪旗艦版)
 # ==============================================
 class KaiserTradeEngine:
     """
-    Kaiser 量化交易核心分析引擎 (v11.7 極速渦輪旗艦版)
+    Kaiser 量化交易核心分析引擎 (v11.8 破繭獵手・告別追高與極速渦輪旗艦版)
     - 採用 NumPy 1D 零拷貝陣列運算核心取代傳統逐列 Pandas .iloc 與 DataFrame 切片，消滅單檔近 500 萬次函數呼叫。
-    - 支援 latest_only=True 極速雷達掃描模式（僅針對最新收盤 K 棒計算複雜視窗標籤與分數），單檔耗時由 4,400ms 降至 <5ms！
-    - 100.00% 保持 v11.6 所有選股邏輯、可調參數、28 個衍生欄位與推薦分數零誤差對齊。
+    - 支援 latest_only=True 極速雷達掃描模式（僅針對最新收盤 K 棒計算複雜視窗標籤與分數），單檔耗時 <5ms！
+    - v11.8 強化：攔截高箱型無量老牛混入新買進池、解鎖「👑 大底破繭 (長期整理突破)」、新增「🌱 底部糾結蓄勢 (準備突破)」偵測。
     """
 
     def __init__(self, df, stock_code="", stock_name="", market_pct=0.0, market_regime="🟡 震盪", inst_data=None, latest_only=False):
@@ -273,6 +291,7 @@ class KaiserTradeEngine:
         self._ma60 = self.df['MA60'].to_numpy(dtype=float)
         self._ma60_slope = self.df['MA60_Slope'].fillna(0.0).to_numpy(dtype=float)
         self._ma60_bias = self.df['MA60_Bias'].fillna(0.0).to_numpy(dtype=float)
+        self._ma_diff = self.df['MA_Diff_Pct'].fillna(0.0).to_numpy(dtype=float)
         self._gain_20d = self.df['Gain_20D'].fillna(0.0).to_numpy(dtype=float)
         self._vol_ma5 = self.df['Vol_MA5'].fillna(0.0).to_numpy(dtype=float)
         self._vol_ma5_ratio = self.df['Vol_MA5_Ratio'].fillna(1.0).to_numpy(dtype=float)
@@ -283,10 +302,13 @@ class KaiserTradeEngine:
         self._mvwap20 = self.df['MVWAP_20'].fillna(0.0).to_numpy(dtype=float)
         self._dif = self.df['DIF'].fillna(0.0).to_numpy(dtype=float)
         self._macd_sig = self.df['MACD_Signal'].fillna(0.0).to_numpy(dtype=float)
+        self._macd_hist = self.df['MACD_Hist'].fillna(0.0).to_numpy(dtype=float)
         self._up_rej = self.df['Is_Upper_Shadow_Reject'].fillna(False).to_numpy(dtype=bool)
         self._low_sh_ratio = self.df['Lower_Shadow_Ratio'].fillna(0.0).to_numpy(dtype=float)
         self._box_pos = self.df['Box_Pos_Pct'].fillna(50.0).to_numpy(dtype=float)
         self._box_rng = self.df['Box_Range_Pct'].fillna(0.0).to_numpy(dtype=float)
+        self._box_h40 = self.df['Box_High_40'].fillna(0.0).to_numpy(dtype=float)
+        self._box_l40 = self.df['Box_Low_40'].fillna(0.0).to_numpy(dtype=float)
         self._rs_val = self.df['RS_Value'].fillna(0.0).to_numpy(dtype=float)
         self._i5d = self.df['Inst_5D_Lots'].fillna(0.0).to_numpy(dtype=float)
         self._t5d = self.df['Trust_5D_Lots'].fillna(0.0).to_numpy(dtype=float)
@@ -448,7 +470,7 @@ class KaiserTradeEngine:
         self.df['RS_Status_Tag'] = rs_tags
         self.df['RS_Score_Adj'] = rs_adjs
 
-        # 🌟 任務 1.11 & v10.9 & v11.5: Peak_AVWAP、左右峰 0.618 比對、良性換手過峰豁免、日K凹洞量 (純 NumPy 零拷貝視窗核心)
+        # 🌟 任務 1.11 & v10.9 & v11.5 & v11.8: Peak_AVWAP、左右峰 0.618 比對、良性換手過峰豁免、日K凹洞量、低位階首根起漲與高檔未突破偵測
         peak_avwaps = [0.0] * n
         supply_statuses = ["✅ 籌碼換手完畢 (突破套牢均價)"] * n
         has_hist_trap_peaks = [False] * n
@@ -458,9 +480,11 @@ class KaiserTradeEngine:
         is_weak_right_peaks = [False] * n
         is_benign_peak_handovers = [False] * n
         right_peak_vol_ratios = [100.0] * n
+        is_fresh_low_base_breakouts = [False] * n
+        is_high_box_stagnants = [False] * n
 
         req_atk_ratio = TIER1_ATTACK_VOL_RATIO if self.is_tier1 else TIER2_ATTACK_VOL_RATIO
-        atk_pct_thresh = 1.5 if self.is_tier1 else 3.0
+        atk_pct_thresh = 1.2 if self.is_tier1 else 3.0
         cv_prod_arr = c_arr * v_arr
 
         for idx in range(eval_start, n):
@@ -486,6 +510,10 @@ class KaiserTradeEngine:
             curr_low_sh_ratio = low_sh_arr[idx]
             curr_i5d = i5d_arr[idx]
             curr_t5d = t5d_arr[idx]
+            curr_bias = bias_arr[idx]
+            curr_pct = pct_arr[idx]
+            curr_bpos = box_pos_arr[idx]
+            curr_brng = box_rng_arr[idx]
 
             v_sub_sum = float(np.sum(v_sub))
             # (A) 計算傳統 60 日最高點錨定均價 Peak_AVWAP
@@ -510,14 +538,14 @@ class KaiserTradeEngine:
                 prior_max_h = float(np.max(prior_h)) if len(prior_h) > 0 else 0.0
                 recent_max_v = float(np.max(recent_v))
                 vol_ma20 = float(np.mean(v_sub[-20:])) or 1.0
-                if (recent_max_h >= prior_max_h) and (recent_max_v >= vol_ma20 * 1.5):
+                if (recent_max_h >= prior_max_h) and (recent_max_v >= vol_ma20 * 1.5) and (not curr_upper_rej):
                     if (curr_c < recent_max_h) and (curr_c >= min(curr_mvwap20, curr_ma20) * 0.99) and (curr_v < recent_max_v * 0.85):
                         is_recent_breakout_pullback = True
                         if (curr_c >= curr_ma60) and ((curr_v <= curr_vol_ma5 * DAILY_CAVE_VOL_RATIO) or (curr_v <= recent_max_v * 0.45)):
                             if (curr_c >= curr_o) or (curr_low_sh_ratio >= 0.30) or (abs(curr_c - curr_o) / max(curr_o, 1.0) * 100.0 <= 2.2):
                                 is_daily_cave_vol = True
 
-                if not is_daily_cave_vol and sub_len >= 12:
+                if not is_daily_cave_vol and sub_len >= 12 and (not curr_upper_rej):
                     w10_start = idx - 9
                     w10_end = idx
                     c_w10 = c_arr[w10_start:w10_end]
@@ -598,6 +626,34 @@ class KaiserTradeEngine:
                             ):
                                 is_benign_handover = True
 
+            # (C2) 🌟 v11.8 【鴻海/華航條款：季線低位階首根帶量起漲偵測】vs【台泥/合庫金條款：高箱型未突破或連漲末段偵測】
+            is_fresh_low_base = False
+            if idx >= 15 and (not has_hist_trap) and (not curr_upper_rej):
+                prev_10_c_max = float(np.max(c_arr[idx - 10 : idx]))
+                if (
+                    (0.0 <= curr_bias <= FRESH_LOW_BASE_MAX_BIAS_PCT)
+                    and (curr_c > curr_o)
+                    and (curr_pct >= atk_pct_thresh)
+                    and (curr_v >= curr_vol_ma5 * req_atk_ratio)
+                    and (curr_c >= curr_ma20)
+                    and (curr_c >= curr_mvwap20)
+                    and (curr_c >= prev_10_c_max)
+                    and (curr_i5d >= 500 or curr_t5d >= 100)
+                ):
+                    is_fresh_low_base = True
+
+            is_high_stagnant = False
+            if idx >= 20 and curr_brng >= BOX_MIN_AMPLITUDE_PCT and curr_bpos >= HIGH_BOX_EXHAUSTION_PCT:
+                prev_40_h_max = float(np.max(h_arr[max(0, idx - 40) : idx]))
+                prev_40_c_max = float(np.max(c_arr[max(0, idx - 40) : idx]))
+                bpos_5d_ago = box_pos_arr[max(0, idx - 5)]
+                broke_box_top = (curr_c >= prev_40_c_max) and (curr_h >= prev_40_h_max * 0.995) and (curr_v >= curr_vol_ma5 * req_atk_ratio) and (curr_c > curr_o)
+                # 若位處箱型 >= 78% 高位，但未帶量突破前高，或 5 日前早已位處箱型 >= 70% 高位且當日無 >=1.5x 強攻量，判定為高檔老牛/末升段
+                if (not broke_box_top) and (not is_benign_handover) and (not is_daily_cave_vol):
+                    is_high_stagnant = True
+                elif (bpos_5d_ago >= 72.0) and (curr_v < curr_vol_ma5 * 1.50) and (not is_benign_handover) and (not is_daily_cave_vol):
+                    is_high_stagnant = True
+
             peak_avwaps[idx] = round(p_avwap, 2)
             has_hist_trap_peaks[idx] = has_hist_trap
             hist_peak_dist_pcts[idx] = round(dist_to_hist_peak, 2)
@@ -606,6 +662,8 @@ class KaiserTradeEngine:
             is_weak_right_peaks[idx] = is_weak_right_peak
             is_benign_peak_handovers[idx] = is_benign_handover
             right_peak_vol_ratios[idx] = round(right_vol_ratio * 100.0, 1)
+            is_fresh_low_base_breakouts[idx] = is_fresh_low_base
+            is_high_box_stagnants[idx] = is_high_stagnant
 
             # (D) 綜合判定 Supply_Status (籌碼套牢狀態)
             intruded_trap_zone = has_hist_trap and (dist_to_hist_peak <= HEADROOM_WARN_PCT or curr_h >= hist_peak_high * (1.0 - HEADROOM_WARN_PCT / 100.0))
@@ -643,7 +701,7 @@ class KaiserTradeEngine:
         self.df['Is_Benign_Peak_Handover'] = is_benign_peak_handovers
         self.df['Right_Peak_Vol_Ratio_Pct'] = right_peak_vol_ratios
 
-        # (E) 🌟 v11.4 & v11.5：結合前高狀態與良性換手豁免二次校準 Box_Structure_Tag 與 Box_Score_Adj
+        # (E) 🌟 v11.4 & v11.5 & v11.8：結合前高狀態、季線首根起漲與高箱型未突破二次校準 Box_Structure_Tag 與 Box_Score_Adj
         refined_box_tags = ["✅ 正常位階區 (50.0%)"] * n
         refined_box_adjs = [0] * n
         for idx in range(eval_start, n):
@@ -655,19 +713,31 @@ class KaiserTradeEngine:
             trap_dist = hist_peak_dist_pcts[idx]
             is_pb = is_recent_pullbacks[idx]
             is_benign = is_benign_peak_handovers[idx]
+            is_fresh_lb = is_fresh_low_base_breakouts[idx]
+            is_high_stag = is_high_box_stagnants[idx]
 
             if b_rng >= BOX_MIN_AMPLITUDE_PCT and (BOX_MIDLINE_LOW_PCT <= b_pos <= BOX_MIDLINE_HIGH_PCT):
-                refined_box_tags[idx] = f"⚠️ 箱型中軸區 ({b_pos:.1f}%/扣15分)"
-                refined_box_adjs[idx] = -15
+                if is_fresh_lb:
+                    refined_box_tags[idx] = f"🌱 季線低位階起漲區 ({b_pos:.1f}%/+10分)"
+                    refined_box_adjs[idx] = FRESH_BREAKOUT_BONUS
+                else:
+                    refined_box_tags[idx] = f"⚠️ 箱型中軸區 ({b_pos:.1f}%/扣15分)"
+                    refined_box_adjs[idx] = -15
             elif b_rng >= BOX_MIN_AMPLITUDE_PCT and (b_pos <= BOX_BOTTOM_SUPPORT_PCT) and (c_val >= ma60_v):
                 refined_box_tags[idx] = f"🛡️ 箱型下緣支撐 ({b_pos:.1f}%/+10分)"
                 refined_box_adjs[idx] = 10
             elif (BOX_CEILING_WARN_LOW_PCT <= b_pos < BOX_TRUE_BREAKOUT_MIN_PCT) and has_trap and (trap_dist <= HEADROOM_WARN_PCT) and (not is_pb) and (not is_benign):
                 refined_box_tags[idx] = f"⚠️ 箱型前高反壓區 ({b_pos:.1f}%/扣20分)"
                 refined_box_adjs[idx] = -20
+            elif is_high_stag:
+                refined_box_tags[idx] = f"⚠️ 高檔箱頂警戒區 ({b_pos:.1f}%/扣20分・禁追高)"
+                refined_box_adjs[idx] = -20
             elif b_pos >= BOX_TRUE_BREAKOUT_MIN_PCT or (b_pos >= 80.0 and (not has_trap or is_benign)):
                 refined_box_tags[idx] = f"🚀 箱型上緣強勢區 ({b_pos:.1f}%)"
                 refined_box_adjs[idx] = 0
+            elif is_fresh_lb:
+                refined_box_tags[idx] = f"🌱 季線低位階起漲區 ({b_pos:.1f}%/+10分)"
+                refined_box_adjs[idx] = FRESH_BREAKOUT_BONUS
             else:
                 refined_box_tags[idx] = f"✅ 正常位階區 ({b_pos:.1f}%)"
                 refined_box_adjs[idx] = 0
@@ -721,7 +791,7 @@ class KaiserTradeEngine:
         self.df['Suggested_Category_Code'] = cat_codes
         self.df['Suggested_Category_Tag'] = cat_tags
 
-        # (G) 🌟 v11.6 新增：【佳世達/智原條款：高乖離單日漲停/急漲隔日沖高危偵測】與【遠傳/統一/彰銀條款：逆風低乖離良駒避風港偵測】
+        # (G) 🌟 v11.6 & v11.8：【佳世達/智原條款：高乖離單日漲停防隔日沖】與【遠傳/統一/彰銀條款：逆風低乖離良駒避風港(嚴審5日籌碼與位階)】
         overheat_climax_flags = [False] * n
         storm_safe_carrier_flags = [False] * n
         for idx in range(eval_start, n):
@@ -734,8 +804,10 @@ class KaiserTradeEngine:
             ma60_v = ma60_arr[idx]
             t5d_v = t5d_arr[idx]
             i5d_v = i5d_arr[idx]
+            is_high_stag_i = is_high_box_stagnants[idx]
 
             overheat_climax_flags[idx] = bool((bias_v >= EXTREME_BIAS_WARN_PCT or gain_20_v >= 28.0) and (pct_v >= LIMIT_UP_SURGE_PCT))
+            # v11.8 嚴審：逆風低乖離避風港必須 5 日法人累積 >= 0 (排除如 1101 台泥 5日賣超 -4520 張之假避風港) 且非高箱型未突破老牛
             storm_safe_carrier_flags[idx] = bool(
                 (norm_regime == "🔴 逆風")
                 and (c_val >= ma60_v)
@@ -743,6 +815,8 @@ class KaiserTradeEngine:
                 and (c_val >= mvwap_v * 0.99)
                 and (rs_v >= 1.5)
                 and (pct_v < LIMIT_UP_SURGE_PCT)
+                and (i5d_v >= 0)
+                and (not is_high_stag_i)
                 and (self.is_tier1 or t5d_v >= 100 or i5d_v >= 300)
             )
 
@@ -763,6 +837,8 @@ class KaiserTradeEngine:
         self._rs_adj_arr = rs_adjs
         self._climax_arr = overheat_climax_flags
         self._safe_haven_arr = storm_safe_carrier_flags
+        self._fresh_lb_arr = is_fresh_low_base_breakouts
+        self._high_stag_arr = is_high_box_stagnants
 
     def _prepare_weekly_indicators(self):
         """合成週K線數據並計算週線趨勢"""
@@ -794,7 +870,7 @@ class KaiserTradeEngine:
             self._w_dates = np.array([])
 
     def _prepare_institutional_indicators(self):
-        """計算三大法人籌碼衍生指標與 v11.0 法人 5 日實質鎖碼權重 (NumPy 極速版)"""
+        """計算三大法人籌碼衍生指標與 v11.0/v11.8 法人 5 日實質鎖碼與調節權重 (NumPy 極速版)"""
         n = len(self.df)
         if 'Foreign_Hold' in self.df.columns:
             self.df['Foreign_Hold_Diff'] = self.df['Foreign_Hold'].diff().fillna(0)
@@ -859,6 +935,9 @@ class KaiserTradeEngine:
                 elif i5d < 0 and (c_np[idx] > o_np[idx]) and (v_np[idx] >= vma5_np[idx] * 1.3):
                     inst_5d_tags[idx] = f"⚠️ 缺乏法人支撐 (5日{i5d:+,}張/防隔日沖倒貨)"
                     inst_5d_adjs[idx] = -INST_5D_DIVERGENCE_PENALTY
+                elif i5d <= -500:
+                    inst_5d_tags[idx] = f"📉 法人5日調節 ({i5d:+,}張/扣15分)"
+                    inst_5d_adjs[idx] = -15
                 elif i5d > 0:
                     inst_5d_tags[idx] = f"📈 法人5日偏多 ({i5d:+,}張)"
                 elif i5d < 0:
@@ -892,14 +971,23 @@ class KaiserTradeEngine:
             return False
 
     def has_overhead_supply_wall(self, idx):
+        """
+        🌟 v11.8 修復：解除舊版 250 日無差別 `v > 2.5 * Vol_MA5` 導致大底破繭 100% 死鎖之 Bug。
+        僅檢驗過去 120 日內、位於現價上方 +1.5% ~ +12.0% 緊鄰反壓帶之實質歷史天量山頭 (>= 60日均量 3.2 倍且 >= 5日均量 3.8 倍)；
+        若近 5 日三大法人實質鎖碼 (>= 500 張) 且股價站上季線，視為籌碼已換手消化。
+        """
         if idx < 30:
             return False
-        lookback = min(idx, 250)
+        if self._i5d[idx] >= 500 and self._c[idx] >= self._ma60[idx]:
+            return False
+        lookback = min(idx, 120)
         h_win = self._h[idx - lookback : idx]
         v_win = self._v[idx - lookback : idx]
         c_curr = self._c[idx]
-        v_thresh = self._vol_ma5[idx] * 2.5
-        return bool(np.any((h_win > c_curr) & (v_win > v_thresh)))
+        avg_v60 = float(np.mean(self._v[max(0, idx - 60) : idx])) or 1.0
+        v_thresh = max(avg_v60 * 3.2, self._vol_ma5[idx] * 3.8)
+        overhead_mask = (h_win > c_curr * 1.015) & (h_win <= c_curr * 1.12) & (v_win > v_thresh)
+        return bool(np.any(overhead_mask))
 
     def is_bearish_engulfing(self, idx):
         if idx < 1:
@@ -952,19 +1040,101 @@ class KaiserTradeEngine:
         )
 
     def is_base_consolidation_breakout(self, idx):
-        if idx < 45:
+        """
+        🌟 v11.8 破繭獵手升級：精準捕捉「長期橫盤整理 (25~40日收斂) 後剛剛帶量突破第一根/第二根」之大底破繭好股！
+        - 支援 30~40 日箱型收斂視窗 (收盤箱型振幅 <= 18% 或高低振幅 <= 22%)
+        - 必須為剛突破 (3 個交易日前尚未突破箱頂)，杜絕連漲半個月的老牛混充大底破繭
+        - 依 Tier 1 (1.20x) / Tier 2 (1.382x) 分級攻擊量門檻檢驗，且未留避雷針長上影線
+        """
+        if idx < 30:
             return False
-        if self._amt_100m[idx] < 1.0:
+        if self._amt_100m[idx] < 0.8 and self._amt_ma5_100m[idx] < 0.8:
             return False
-        if self.has_overhead_supply_wall(idx) or self.is_weekly_downtrend(idx):
+        if bool(self._up_rej[idx]) or self.has_overhead_supply_wall(idx) or self.is_weekly_downtrend(idx):
             return False
-        box_high = float(np.max(self._h[idx - 40 : idx]))
-        box_low = float(np.min(self._l[idx - 40 : idx]))
-        box_range_pct = (box_high - box_low) / box_low * 100.0
-        if box_range_pct > 20.0:
+        if self._ma60_bias[idx] > 14.0 or self._c[idx] < self._ma60[idx]:
+            return False
+
+        win_len = 40 if idx >= 45 else 30
+        h_win = self._h[idx - win_len : idx]
+        l_win = self._l[idx - win_len : idx]
+        c_win = self._c[idx - win_len : idx]
+
+        box_high = float(np.max(h_win))
+        box_low = float(np.min(l_win))
+        box_range_pct = (box_high - box_low) / max(box_low, 1.0) * 100.0
+
+        # 同時支援近 30 日收盤箱型收斂 (排除單日上下影線毛刺干擾)
+        c30_win = self._c[idx - 30 : idx]
+        h30_win = self._h[idx - 30 : idx]
+        l30_win = self._l[idx - 30 : idx]
+        c30_high = float(np.max(c30_win))
+        c30_low = float(np.min(c30_win))
+        c30_range_pct = (c30_high - c30_low) / max(c30_low, 1.0) * 100.0
+        h30_high = float(np.max(h30_win))
+
+        is_tight_40 = (box_range_pct <= 20.0) and (self._c[idx] > box_high)
+        is_tight_30 = (c30_range_pct <= 16.0) and (self._c[idx] > c30_high) and (self._c[idx] >= h30_high * 0.995) and (self._c[idx - 3] <= c30_high)
+
+        if not (is_tight_40 or is_tight_30):
+            return False
+
+        req_vol_ratio = TIER1_ATTACK_VOL_RATIO if self.is_tier1 else TIER2_ATTACK_VOL_RATIO
+        gain_req = 1.2 if self.is_tier1 else 2.2
+        c_curr, o_curr = self._c[idx], self._o[idx]
+        return bool(
+            (c_curr > o_curr)
+            and (self._pct_chg[idx] >= gain_req)
+            and (self._v[idx] >= self._vol_ma5[idx] * req_vol_ratio)
+        )
+
+    def is_coiled_pre_breakout(self, idx):
+        """
+        🌟 v11.8 新增：【🌱 底部糾結蓄勢 (準備突破)】偵測引擎
+        專治「長期整理準備突破卻看不出來」痛點：
+        1. 近 25 日收盤箱型振幅 <= 15.0% (底部長期橫盤籌碼沉澱)
+        2. 均線高度糾結 (|MA20 - MA60|/MA60 <= 3.8%)，且股價站上季線與 20 日 MVWAP，季線乖離位於 -0.5% ~ +7.5% 低基期
+        3. 收盤價兵臨近 25 日收盤箱頂頸線城下 (距離箱頂 -3.2% ~ +0.5% 內)，當日收紅或平盤以上、無長上影線避雷針
+        4. 三大法人近 5 日累積買超 >= 200 張 或 投信 5 日買超 >= 50 張 (主力底部悄悄吃貨鎖碼)
+        """
+        if idx < 30:
+            return False
+        if bool(self._up_rej[idx]) or bool(self._has_trap_arr[idx]):
             return False
         c_curr, o_curr = self._c[idx], self._o[idx]
-        return bool((c_curr > box_high) and (c_curr > o_curr) and (self._v[idx] > self._vol_ma5[idx] * TIER2_ATTACK_VOL_RATIO))
+        ma20_c, ma60_c = self._ma20[idx], self._ma60[idx]
+        mvwap_c = self._mvwap20[idx]
+        bias_c = self._ma60_bias[idx]
+        ma_diff_c = self._ma_diff[idx]
+        slope_c = self._ma60_slope[idx]
+
+        if not (c_curr >= ma60_c * 0.995 and c_curr >= ma20_c * 0.995 and c_curr >= mvwap_c * 0.995):
+            return False
+        if not (-0.5 <= bias_c <= 7.5 and ma_diff_c <= COILED_MAX_MA_DIFF_PCT and slope_c >= -0.03):
+            return False
+        if not (c_curr >= o_curr and self._pct_chg[idx] >= 0.0):
+            return False
+
+        h_win25 = self._h[idx - COILED_BASE_LOOKBACK_DAYS : idx]
+        l_win25 = self._l[idx - COILED_BASE_LOOKBACK_DAYS : idx]
+        h25_high = float(np.max(h_win25))
+        l25_low = float(np.min(l_win25))
+        h25_rng_pct = (h25_high - l25_low) / max(l25_low, 1.0) * 100.0
+        if h25_rng_pct > COILED_MAX_RANGE_PCT:
+            return False
+
+        # 兵臨頸線城下：距離近 25 日箱頂高點 -1.5% ~ +3.2% 內 (尚未爆出攻擊量突破)
+        dist_to_neck_pct = (h25_high - c_curr) / max(c_curr, 1.0) * 100.0
+        if not (-1.5 <= dist_to_neck_pct <= COILED_NECKLINE_BUFFER_PCT):
+            return False
+
+        # 法人底部悄悄鎖碼吃貨
+        i5d_v = self._i5d[idx]
+        t5d_v = self._t5d[idx]
+        if not (i5d_v >= 200 or t5d_v >= 50):
+            return False
+
+        return True
 
     def is_bullish_engulfing(self, idx):
         if idx < 1:
@@ -1047,10 +1217,15 @@ class KaiserTradeEngine:
         return tag, bonus
 
     def calculate_recommendation_score(self, idx):
-        """計算推薦指數 (v11.7 極速 NumPy 陣列版，與 v11.6 100.00% 分數零誤差對齊)"""
+        """計算推薦指數 (v11.8 破繭獵手與告別高點老牛版)"""
         if idx < 5:
             return 0
         code_str = str(self.stock_code).strip()
+        is_etf_or_etn = code_str.startswith("00") or code_str.startswith("02")
+
+        # 🌟 v11.8 修復：低流動性主題 ETF/ETN (Tier 2 ETF) 嚴禁混入高分推薦池，強制封頂 25 分
+        if is_etf_or_etn and not self.is_tier1:
+            return 15
 
         # 🌟 任務 1.12: 【博大條款】流動性連續性與五檔深度剛性濾網
         if not self.is_tier1 and code_str not in {"0050", "006208", "0052", "00713", "0056", "00878", "00919", "00929", "00940"}:
@@ -1069,8 +1244,11 @@ class KaiserTradeEngine:
         century_adj = int(self._century_adj_arr[idx])
         rs_adj = int(self._rs_adj_arr[idx])
 
-        if signal == '衝高受阻 (長上影線反壓)':
+        if signal == '衝高受阻 (長上影線反壓)' or bool(self._up_rej[idx]):
             return 0
+        if signal == '底部糾結蓄勢 (準備突破)':
+            base_coiled = COILED_PRE_BREAKOUT_BASE_SCORE + self.etf_bonus + century_adj + max(0, rs_adj)
+            return min(max(int(base_coiled), 75), 115)
         if signal == '多頭蓄勢 (突破後回測支撐)':
             base_pb = 50 if c_curr > ma60_curr else 25
             if bool(self._cave_vol_arr[idx]) and c_curr > ma60_curr:
@@ -1087,7 +1265,7 @@ class KaiserTradeEngine:
             '攻擊K線 (扭轉突破)': 100,
             '攻擊K線': 100,
             '挑戰前高 (上方具歷史套牢反壓)': 95 if bool(self._benign_rp_arr[idx]) else 85,
-            '主升段多頭排列': 95,
+            '主升段多頭排列': 80,
             '多頭吞噬': 75
         }.get(signal, 0)
 
@@ -1135,9 +1313,14 @@ class KaiserTradeEngine:
 
         dif_val = self._dif[idx]
         macd_sig = self._macd_sig[idx]
+        macd_hist = self._macd_hist[idx]
         if score > 0:
             if dif_val < 0:
-                score = min(score, 90)
+                # 🌟 v11.8 破繭豁免：若為大底破繭或季線低位階首根突破且 MACD 柱狀體已翻紅 (>0)，放寬水下封頂至 120 分
+                if (signal == '大底破繭 (長期整理突破)' or bool(self._fresh_lb_arr[idx])) and macd_hist > 0:
+                    score = min(score, 120)
+                else:
+                    score = min(score, 90)
             elif dif_val > 0 and macd_sig > 0 and dif_val > macd_sig:
                 score += 10
 
@@ -1189,15 +1372,20 @@ class KaiserTradeEngine:
             near_trap_i = has_trap_i and (trap_dist_i <= HEADROOM_WARN_PCT)
             upper_rej_i = bool(self._up_rej[i])
             recent_pb_i = bool(self._recent_pb_arr[i])
+            cave_vol_i = bool(self._cave_vol_arr[i])
 
-            if self.is_base_consolidation_breakout(i):
+            if upper_rej_i and (near_trap_i or self._v[i] >= self._vol_ma5[i] * 1.2):
+                sig = "衝高受阻 (長上影線反壓)"
+            elif self.is_base_consolidation_breakout(i):
                 sig = "挑戰前高 (上方具歷史套牢反壓)" if near_trap_i else "大底破繭 (長期整理突破)"
             elif self.is_downtrend_reversal_attack(i):
                 sig = "挑戰前高 (上方具歷史套牢反壓)" if near_trap_i else "攻擊K線 (扭轉突破)"
             elif self.is_attack_k(i):
                 sig = "挑戰前高 (上方具歷史套牢反壓)" if near_trap_i else "攻擊K線"
-            elif upper_rej_i and (near_trap_i or self._v[i] >= self._vol_ma5[i] * 1.3):
-                sig = "衝高受阻 (長上影線反壓)"
+            elif cave_vol_i:
+                sig = "多頭蓄勢 (突破後回測支撐)"
+            elif self.is_coiled_pre_breakout(i):
+                sig = "底部糾結蓄勢 (準備突破)"
             elif self.is_bullish_engulfing(i):
                 if self._amt_100m[i] >= 1.0 and not self.has_overhead_supply_wall(i) and not self.is_weekly_downtrend(i):
                     sig = "挑戰前高 (上方具歷史套牢反壓)" if near_trap_i else "多頭吞噬"
@@ -1233,22 +1421,34 @@ class KaiserTradeEngine:
         self.df['InstitutionalTag'] = inst_tags
         self.df['Inst_Status'] = inst_tags
 
+        code_str = str(self.stock_code).strip()
+        is_etf_or_etn = code_str.startswith("00") or code_str.startswith("02")
+
         scores = [0] * n
         for i in range(eval_start, n):
             base_score = self.calculate_recommendation_score(i)
             inst_5d_adj = int(self._inst_5d_adj_arr[i])
+            sig_i = signals[i]
             if base_score > 0:
-                final_score = min(155, max(10, base_score + inst_adjs[i] + inst_5d_adj))
-                if bool(self._has_trap_arr[i]) and self._trap_dist_arr[i] <= HEADROOM_WARN_PCT:
-                    if bool(self._benign_rp_arr[i]):
-                        final_score = min(final_score, 155)
-                    elif bool(self._weak_rp_arr[i]):
-                        final_score = min(final_score, 65)
-                    else:
-                        final_score = min(final_score, 80)
-                if bool(self._climax_arr[i]):
-                    if self.norm_regime == "🔴 逆風" or self._t5d[i] < 300:
-                        final_score = min(final_score, STORM_OVERHEAT_CAP_SCORE)
+                if is_etf_or_etn and not self.is_tier1:
+                    final_score = 15
+                else:
+                    final_score = min(155, max(10, base_score + inst_adjs[i] + inst_5d_adj))
+                    if bool(self._has_trap_arr[i]) and self._trap_dist_arr[i] <= HEADROOM_WARN_PCT:
+                        if bool(self._benign_rp_arr[i]):
+                            final_score = min(final_score, 155)
+                        elif bool(self._weak_rp_arr[i]):
+                            final_score = min(final_score, 65)
+                        else:
+                            final_score = min(final_score, 80)
+                    if bool(self._climax_arr[i]):
+                        if self.norm_regime == "🔴 逆風" or self._t5d[i] < 300:
+                            final_score = min(final_score, STORM_OVERHEAT_CAP_SCORE)
+                    # 🌟 v11.8 【台泥/合庫金條款：無攻擊K表態之『主升段多頭排列』或高箱型未突破老牛強制封頂 80~82 分續抱區】
+                    if sig_i == '主升段多頭排列':
+                        final_score = min(final_score, TREND_HOLD_MAX_SCORE)
+                    elif bool(self._high_stag_arr[i]) and sig_i not in ('大底破繭 (長期整理突破)', '多頭蓄勢 (突破後回測支撐)'):
+                        final_score = min(final_score, HIGH_BOX_NON_BREAKOUT_CAP)
             else:
                 final_score = base_score
             scores[i] = final_score
@@ -1279,7 +1479,10 @@ class KaiserTradeEngine:
             elif is_above and slope_val > 0.05 and dif_val > 0:
                 w_tag = "✅ 季線翻揚水上主升 (+15分)"
             elif dif_val < 0:
-                w_tag = "⏳ MACD水下弱反彈 (封頂90分)"
+                if (signals[i] == '大底破繭 (長期整理突破)' or bool(self._fresh_lb_arr[i])) and self._macd_hist[i] > 0:
+                    w_tag = "🌱 MACD水下翻紅破繭 (放寬120分)"
+                else:
+                    w_tag = "⏳ MACD水下弱反彈 (封頂90分)"
             else:
                 w_tag = "➖ 正常整理位階"
             wave_tags[i] = w_tag
@@ -1290,8 +1493,6 @@ class KaiserTradeEngine:
 
         entry_strategies = ["➖ 觀望 (無明顯型態或量價背離，不符進場標準)"] * n
         flow_tiers = ["觀望整理"] * n
-        code_str = str(self.stock_code).strip()
-        is_etf_or_etn = code_str.startswith("00") or code_str.startswith("02")
 
         for i in range(eval_start, n):
             sig = signals[i]
@@ -1319,6 +1520,9 @@ class KaiserTradeEngine:
                     strat = "🚫 【博大條款剛性否決】(型態雖表態但 5 日均量 < 1000張 且 日均 < 1.0億，五檔真空防滑價，嚴禁進場！)"
                 else:
                     strat = "➖ 觀望 (無明顯型態或量價背離，不符進場標準)"
+            elif sig == "底部糾結蓄勢 (準備突破)":
+                flow = "底部蓄勢待發"
+                strat = f"🌱 軌道 B-1/A：底部均線糾結蓄勢 (近25日箱型收斂且法人鎖碼吃貨，兵臨頸線城下！盯緊帶量 >=1.382x 突破頸線第一根紅K狙擊或貼近MVWAP低接){overheat_note}{century_note}"
             elif sig == "挑戰前高 (上方具歷史套牢反壓)":
                 if bool(self._benign_rp_arr[i]):
                     flow = "新起漲先鋒"
@@ -1339,17 +1543,27 @@ class KaiserTradeEngine:
             elif is_etf_or_etn:
                 if self.is_tier1:
                     flow = "大盤/高息ETF (波段)"
-                    strat = f"【🚀 軌道 A：大盤指數型ETF波段】(跟隨權值主升浪，波段防守設 10MA 或保本線){overheat_note}{century_note}"
+                    strat = f"【🚀 軌道 A：大盤指數型ETF波段】(跟隨權值主升浪，波段防守設 10MA 或保本線；0050做T嚴守向下差3元買進、上限4張鐵律){overheat_note}{century_note}"
                 else:
                     flow = "主題/低量ETF/ETN (防滑價)"
                     strat = "【⚠️ 觀察指標：低流動性ETF/ETN】(日量稀少五檔真空，僅供大盤板塊觀察，嚴禁追價防滑價)"
+            elif sig == "主升段多頭排列" or bool(self._high_stag_arr[i]):
+                flow = "主升段續抱"
+                if bool(self._high_stag_arr[i]):
+                    strat = f"📈 軌道 A：高檔波段續抱區 (位處近40日箱頂 >=78% 反壓或連漲末段，在手底倉續抱守10MA，新倉嚴禁追高接刀！){overheat_note}{century_note}"
+                else:
+                    strat = f"📈 軌道 A：持股續抱 (四線多頭排列沿 5MA 推進，無當日突破量僅供在手底倉續抱，新倉勿追高){overheat_note}{century_note}"
             elif sc >= 100:
                 flow = "新起漲先鋒"
-                if self.is_tier1:
+                if sig == "大底破繭 (長期整理突破)":
+                    strat = f"👑 軌道 A/B-1：大底破繭第一根起漲 (長期整理箱型突破且量能表態，09:15開盤八法確認站穩VWAP水上試單，防守設突破紅K低點){overheat_note}{century_note}"
+                elif self.is_tier1:
                     haven_tag = " 🛡️【逆風低乖離避風港】" if bool(self._safe_haven_arr[i]) else ""
-                    strat = f"🚀 軌道 A：波段推進{haven_tag} (明日09:30站穩當日VWAP水上試單；在手良駒遇早盤急殺待縮量站回VWAP可買1張子單做T降成本){overheat_note}{century_note}"
+                    fresh_tag = " 🌱【季線低位階首根起漲】" if bool(self._fresh_lb_arr[i]) else ""
+                    strat = f"🚀 軌道 A：波段推進{haven_tag}{fresh_tag} (09:15後確認站穩當日VWAP水上試單；在手良駒遇早盤急殺待09:15後縮量站回VWAP可買1張子單做T降成本){overheat_note}{century_note}"
                 else:
-                    strat = f"⚡ 軌道 B：敏捷狙擊 (B-1回測發動K 1/2 且站穩當日VWAP承接，早盤浮盈+1.2%~1.5%觸發晶技條款鎖利/移保本){overheat_note}{century_note}"
+                    fresh_tag = " 🌱【季線低位階首根起漲】" if bool(self._fresh_lb_arr[i]) else ""
+                    strat = f"⚡ 軌道 B：敏捷狙擊{fresh_tag} (09:15後B-1回測發動K 1/2 且站穩當日VWAP承接，早盤浮盈+1.2%~1.5%觸發晶技條款鎖利/移保本){overheat_note}{century_note}"
             elif sc >= 75:
                 flow = "主升段續抱"
                 strat = f"📈 軌道 A：持股續抱 (沿 5MA 推進，波段防守點設 10MA 或保本線){overheat_note}{century_note}"

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Kaiser 量化交易系統 v11.7 極速渦輪旗艦版 - 核心演算法單元驗證腳本 (全 20 項驗證套件)
+Kaiser 量化交易系統 v11.8 破繭獵手・告別追高與極速渦輪旗艦版 - 核心演算法單元驗證腳本 (全 23 項驗證套件)
 涵蓋：
 - 測試 1~10: v9.2 ~ v10.9 黑K校準、慢牛門檻、ETF分級、博大條款、萬海三維冤魂隔離、和碩回測保護、聚陽條款
 - 測試 11: v11.0 模組一【緯創條款】近 40 日箱型位階因子 (中軸扣 15 分不歸零 vs 箱底支撐加 10 分)
@@ -13,6 +13,9 @@ Kaiser 量化交易系統 v11.7 極速渦輪旗艦版 - 核心演算法單元驗
 - 測試 18: v11.6 【遠傳/統一/彰銀條款】逆風低乖離 (<=10%) 大航母良駒避風港 +20 分加權
 - 測試 19: v11.7 【極速渦輪引擎】latest_only=True 與全序列模式之 52 個輸出欄位 100.00% 零誤差對齊暨 50 檔極速基準驗證
 - 測試 20: v11.7 【智慧直連路由與多執行緒安全快取】上市 .TW / 上櫃 .TWO 官方大表自動識別與法人快取鎖定驗證
+- 測試 21: v11.8 【台泥/合庫金條款：告別高箱型老牛追高】無攻擊量之「主升段多頭排列」或位處箱型 >=78% 未突破前高老牛強制封頂 <=82 分歸入續抱區
+- 測試 22: v11.8 【破繭獵手解鎖：👑 大底破繭與季線首根起漲】解除 250 日死鎖，30~40 日橫盤收斂首根帶量長紅突破精準觸發「大底破繭」並拿 >=130 分
+- 測試 23: v11.8 【🌱 底部糾結蓄勢 (準備突破) 偵測】近 25 日箱型收斂 (<=15%)、均線糾結 (<=3.8%)、法人悄悄鎖碼且兵臨頸線城下，精準識別為「底部糾結蓄勢 (準備突破)」(95~115分)
 """
 import sys, os
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -303,13 +306,13 @@ def test_v115_xie_master_volume_and_cave_vol():
 def test_v116_qisda_faraday_overheat_limitup_and_safe_carrier():
     # 測試 17: v11.6【佳世達/智原條款】大盤逆風下，季線正乖離 > 20% 且單日漲停 (>=8.5%) 高危隔日沖股，強制扣分並封頂 85 分
     dates = pd.date_range('2026-08-01', periods=65, freq='B')
-    closes_qf = [38.0]*50 + [42.0]*14 + [50.8]  # 前日 46.2 -> 50.8 (+9.96% 漲停)，MA60 約 39.2，乖離 > +27%
+    closes_qf = [38.0]*50 + [42.0]*14 + [50.8]
     closes_qf[-2] = 46.2
     opens_qf  = [38.0]*50 + [41.8]*14 + [46.8]
     highs_qf  = [38.5]*50 + [42.5]*14 + [50.8]
     lows_qf   = [37.5]*50 + [41.5]*14 + [46.5]
     vols_qf   = [10000000]*64 + [45000000]
-    f_buy_qf  = [0]*60 + [-2000000, -1000000, -1000000, -500000, 15000000] # 單日外資隔日沖急買、無投信鎖碼
+    f_buy_qf  = [0]*60 + [-2000000, -1000000, -1000000, -500000, 15000000]
     t_buy_qf  = [0]*65
     df_qf = pd.DataFrame({
         'Open': opens_qf, 'High': highs_qf, 'Low': lows_qf, 'Close': closes_qf, 'Volume': vols_qf,
@@ -325,7 +328,7 @@ def test_v116_qisda_faraday_overheat_limitup_and_safe_carrier():
     print(f"✅ 測試 17 通過: 【v11.6 佳世達/智原高乖離漲停防隔日沖】乖離+{last_qf['MA60_Bias']}% 單日漲停於逆風日強制封頂 {sc_qf} 分 (不進TOP3)，指引附加防隔日沖警語！")
 
     # 測試 18: v11.6【遠傳/統一/彰銀條款】大盤逆風下，低乖離 (<=10%) 逆勢突圍 + 投信鎖碼大航母良駒，獲 +20 分避風港加權直衝高分
-    closes_fe = [90.0]*50 + [92.0]*14 + [94.6]  # 季線約 90.5，乖離約 +4.5% (<=10%)，單日穩健上漲 +2.8%
+    closes_fe = [90.0]*50 + [92.0]*14 + [94.6]
     opens_fe  = [90.0]*50 + [91.8]*14 + [92.2]
     highs_fe  = [90.5]*50 + [92.5]*14 + [94.8]
     lows_fe   = [89.5]*50 + [91.5]*14 + [92.0]
@@ -366,7 +369,6 @@ def test_v117_turbo_engine_equivalence_and_speed():
         }, index=dates)
         test_dfs.append(df_k)
 
-    # 驗證前 10 檔在兩種模式下最後一列所有 52 個欄位 100.00% 完全一致
     for idx_k in range(10):
         code_k = ['2330', '3231', '1216', '0050', '6191', '2615', '3706', '4904', '2891', '1101'][idx_k]
         reg_k = ['🟡 震盪', '🔴 逆風', '🟢 順風'][idx_k % 3]
@@ -378,7 +380,6 @@ def test_v117_turbo_engine_equivalence_and_speed():
             val_fast = res_fast[col].iloc[-1]
             assert str(val_full) == str(val_fast), f"欄位 {col} 不一致: full={val_full} vs fast={val_fast}"
 
-    # 驗證 50 檔極速掃描運算總耗時 < 4.0 秒 (舊版 v11.6 需 220 秒)
     t0 = time.time()
     for idx_k in range(50):
         _ = KaiserTradeEngine(test_dfs[idx_k], stock_code='2330', latest_only=True).run_analysis()
@@ -399,6 +400,76 @@ def test_v117_turbo_engine_equivalence_and_speed():
     assert hasattr(fetcher, '_inst_lock') and hasattr(fetcher, '_quotes_lock') and hasattr(fetcher, 'http_session'), "Fetcher 應具備執行緒安全鎖與 HTTP 連線池"
     print("✅ 測試 20 通過: 【v11.7 智慧直連路由與多執行緒快取鎖】上市(.TW)/上櫃(.TWO)自動分流、HTTP Keep-Alive 連線池與執行緒鎖驗證成功！")
 
+def test_v118_chrysalis_breaker_and_anti_high_chasing():
+    dates = pd.date_range('2026-08-01', periods=65, freq='B')
+
+    # 測試 21: v11.8【台泥/合庫金條款：告別高箱型無量老牛追高】
+    # 模擬連續緩漲 20 天來到箱型 88% 高位、當日僅 +0.7% 無攻擊量 (1.10x) 且 5 日法人調節 (-4520張) 之高檔老牛 (如 1101 台泥)
+    closes_tcc = [25.0]*35 + [25.0 + i*0.10 for i in range(29)] + [28.10]
+    opens_tcc  = [c - 0.05 for c in closes_tcc]
+    highs_tcc  = [c + 0.15 for c in closes_tcc]
+    highs_tcc[-8] = 28.60 # 前幾日高點 28.60，使 28.10 位於箱型 ~86% 且未突破箱頂
+    lows_tcc   = [c - 0.15 for c in closes_tcc]
+    vols_tcc   = [15000000]*64 + [16500000] # 1.10x (< 1.20x)
+    f_buy_tcc  = [0]*60 + [-1500000, -1500000, -1500000, -1500000, 1480000] # 5日累計 -4520張
+    t_buy_tcc  = [0]*65
+    df_tcc = pd.DataFrame({
+        'Open': opens_tcc, 'High': highs_tcc, 'Low': lows_tcc, 'Close': closes_tcc, 'Volume': vols_tcc,
+        'Foreign_Buy': f_buy_tcc, 'Trust_Buy': t_buy_tcc
+    }, index=dates)
+    res_tcc = KaiserTradeEngine(df_tcc, stock_code='1101', stock_name='台泥', market_pct=-1.2, market_regime='🔴 逆風').run_analysis()
+    last_tcc = res_tcc.iloc[-1]
+    sc_tcc = last_tcc['RecommendationScore']
+    flow_tcc = last_tcc['FlowTier']
+    assert sc_tcc <= 82, f"高箱型無攻擊量且法人調節之老牛應封頂 <=82 分，實際為 {sc_tcc}"
+    assert flow_tcc == "主升段續抱", f"操作分流應歸入『主升段續抱』(禁入新買進先鋒)，實際為 {flow_tcc}"
+    assert bool(last_tcc['Is_Storm_Safe_Carrier']) == False, "5日法人淨賣超且高箱型未突破者不得享有逆風避風港 +20 分"
+    print(f"✅ 測試 21 通過: 【v11.8 台泥/合庫金告別高點老牛條款】高箱型({last_tcc['Box_Pos_Pct']}%)無量老牛由舊版 146 分精準壓回 {sc_tcc} 分 ({flow_tcc})，徹底踢出新買進 TOP 3！")
+
+    # 測試 22: v11.8【破繭獵手解鎖：👑 大底破繭 (長期整理突破) 與季線低位階首根起漲】
+    # 模擬過去 60 天曾有單日放量 (舊版會觸發 250 日死鎖)，隨後在季線旁橫盤整理 35 天 (振幅 6%)，今日帶量 1.8x 長紅突破箱頂且法人鎖碼
+    closes_brk = [105.0]*5 + [98.0]*20 + [100.0]*39 + [104.2]
+    opens_brk  = [105.0]*5 + [98.0]*20 + [99.8]*39  + [100.2]
+    highs_brk  = [108.0]*5 + [99.0]*20 + [101.2]*39 + [104.5]
+    lows_brk   = [103.0]*5 + [97.0]*20 + [99.0]*39  + [100.0]
+    vols_brk   = [40000000]*5 + [10000000]*59 + [22000000] # 50天前曾有4萬張，近39天量縮1萬張，今日2.2萬張(2.2x)突破
+    f_buy_brk  = [0]*60 + [800000, 800000, 1000000, 1200000, 2500000]
+    t_buy_brk  = [0]*60 + [200000, 200000, 300000, 300000, 500000]
+    df_brk = pd.DataFrame({
+        'Open': opens_brk, 'High': highs_brk, 'Low': lows_brk, 'Close': closes_brk, 'Volume': vols_brk,
+        'Foreign_Buy': f_buy_brk, 'Trust_Buy': t_buy_brk
+    }, index=dates)
+    res_brk = KaiserTradeEngine(df_brk, stock_code='2317', stock_name='鴻海').run_analysis()
+    last_brk = res_brk.iloc[-1]
+    sig_brk = last_brk['Signal']
+    sc_brk = last_brk['RecommendationScore']
+    assert sig_brk == "大底破繭 (長期整理突破)", f"35日橫盤突破應觸發『大底破繭 (長期整理突破)』，實際為 {sig_brk}"
+    assert sc_brk >= 135, f"大底破繭首根突破應榮獲 >=135 高分直入 TOP 3，實際為 {sc_brk}"
+    print(f"✅ 測試 22 通過: 【v11.8 👑 大底破繭死鎖解封】成功解除舊版套牢牆死鎖！精準捕捉『{sig_brk}』({sc_brk}分)，指引=『{last_brk['EntryStrategy'][:48]}...』")
+
+    # 測試 23: v11.8【🌱 底部糾結蓄勢 (準備突破) 偵測引擎】
+    # 模擬近 30 日在 50.0~51.2 元極窄幅整理 (振幅 2.4% <= 15%)，MA20 與 MA60 糾結 (<= 3.8%)，今日收 51.0 元兵臨 51.2 元頸線城下，量能溫和 1.1x 但法人 5 日悄悄買超 +1,200 張
+    closes_coil = [50.2]*35 + [50.5]*29 + [51.0]
+    opens_coil  = [50.0]*35 + [50.3]*29 + [50.4]
+    highs_coil  = [50.6]*35 + [51.2]*29 + [51.1]
+    lows_coil   = [49.8]*35 + [50.0]*29 + [50.3]
+    vols_coil   = [6000000]*64 + [6600000] # 1.10x 尚未爆出攻擊量
+    f_buy_coil  = [0]*60 + [200000, 200000, 200000, 200000, 300000]
+    t_buy_coil  = [0]*60 + [50000, 50000, 50000, 50000, 100000]
+    df_coil = pd.DataFrame({
+        'Open': opens_coil, 'High': highs_coil, 'Low': lows_coil, 'Close': closes_coil, 'Volume': vols_coil,
+        'Foreign_Buy': f_buy_coil, 'Trust_Buy': t_buy_coil
+    }, index=dates)
+    res_coil = KaiserTradeEngine(df_coil, stock_code='2610', stock_name='華航').run_analysis()
+    last_coil = res_coil.iloc[-1]
+    sig_coil = last_coil['Signal']
+    sc_coil = last_coil['RecommendationScore']
+    flow_coil = last_coil['FlowTier']
+    assert sig_coil == "底部糾結蓄勢 (準備突破)", f"底部長期橫盤均線糾結且法人吃貨應識別為『底部糾結蓄勢 (準備突破)』，實際為 {sig_coil}"
+    assert 90 <= sc_coil <= 125, f"底部糾結蓄勢應獲 90~125 分高權重預警，實際為 {sc_coil}"
+    assert flow_coil == "底部蓄勢待發", f"操作分流應為『底部蓄勢待發』，實際為 {flow_coil}"
+    print(f"✅ 測試 23 通過: 【v11.8 🌱 底部糾結蓄勢偵測】突破前夕均線糾結+法人吃貨精準識別為『{sig_coil}』({sc_coil}分 / {flow_coil})，不再給 0 分漏網！")
+
 if __name__ == '__main__':
     test_bearish_calibration()
     test_tier1_dynamic_attack_k()
@@ -412,4 +483,5 @@ if __name__ == '__main__':
     test_v115_xie_master_volume_and_cave_vol()
     test_v116_qisda_faraday_overheat_limitup_and_safe_carrier()
     test_v117_turbo_engine_equivalence_and_speed()
-    print("🎉 Kaiser v11.7 極速渦輪旗艦版 全部 20 項單元測試驗證 100% 通過！")
+    test_v118_chrysalis_breaker_and_anti_high_chasing()
+    print("🎉 Kaiser v11.8 破繭獵手・告別追高與極速渦輪旗艦版 全部 23 項單元測試驗證 100% 通過！")

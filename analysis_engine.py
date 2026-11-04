@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v11.8 破繭獵手・告別追高與極速渦輪旗艦版
-(Kaiser-K-Trade Engine v11.8 Chrysalis Breaker & Anti-Chasing Turbo Flagship)
+Kaiser 量化交易系統 v11.9 溫水獵手・大戶前期動作探針、破繭獵手與極速渦輪開源旗艦版
+(Kaiser-K-Trade Engine v11.9 Stealth Accumulation Probe, Chrysalis Breaker & Turbo Flagship)
 分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩、
 高箱型老牛封頂續抱(台泥/合庫金條款)、大底破繭死鎖解封、底部糾結蓄勢(準備突破)偵測與百倍極速運算核心
 ================================================================================
@@ -87,6 +87,20 @@ COILED_MAX_RANGE_PCT = 15.0                    # 參數 29 [底部糾結最大�
 COILED_MAX_MA_DIFF_PCT = 3.8                   # 參數 30 [均線糾結門檻]：月線與季線乖離差 |MA20-MA60|/MA60 <= 3.8% 視為均線糾結
 COILED_NECKLINE_BUFFER_PCT = 3.2               # 參數 31 [兵臨頸線距離]：收盤價距離近 25 日收盤箱頂 <= 3.2% 視為蓄勢待發準備突破
 COILED_PRE_BREAKOUT_BASE_SCORE = 88            # 參數 32 [底部糾結蓄勢基礎分]：符合底部糾結蓄勢且法人偏多吃貨者，基礎分 88 分(加計籌碼後達 95~115 分)
+
+# --- v11.9 雷老闆大戶前期動作三大探針參數 (師父商學院 EP36 溫水煮青蛙與籌碼純度進化) ---
+STEALTH_ACCUM_LOOKBACK_DAYS = 5                # 參數 33 [溫水煮青蛙視窗]：回溯近 5 個交易日檢驗大戶壓價吃貨
+STEALTH_ACCUM_MIN_DAYS = 3                     # 參數 34 [溫水吃貨最小天數]：5 日內至少 3 日出現「法人買超且漲幅壓在溫水區」
+STEALTH_DAILY_MIN_PCT = -1.2                   # 參數 35 [溫水吃貨單日漲幅下界]：單日漲跌幅 >= -1.2% (抗跌洗盤不破線)
+STEALTH_DAILY_MAX_PCT = 3.5                    # 參數 36 [溫水吃貨單日漲幅上界]：單日漲幅 <= +3.5% (雷老闆：大戶買到 3% 就停，絕不買到 9% 墊高成本)
+STEALTH_MIN_INST_LOTS = 80                     # 參數 37 [溫水吃貨單日法人門檻]：當日三大法人買超 >= 80 張 或 投信買超 >= 25 張
+STEALTH_MAX_BOX_POS_PCT = 68.0                 # 參數 38 [溫水吃貨箱型位階上限]：近 40 日箱型位階 <= 68.0% (確保處於低基期或起漲初期)
+STEALTH_ACCUM_BONUS = 15                       # 參數 39 [溫水煮青蛙吃貨加分]：觸發「🐸 大戶溫水吃貨」額外加權 +15 分
+INST_PURITY_CONT_MIN_DAYS = 3                  # 參數 40 [真波段連買天數門檻]：外資或投信連續買超 >= 3 日視為真波段大戶鎖碼
+INST_PURITY_LOCK_BONUS = 10                    # 參數 41 [真波段連買純度加分]：投信連買 >= 3 日或外資連買 >= 4 日溫水鎖碼加權 +10 分
+DAYTRADE_FAKE_FOREIGN_SURGE_PCT = 7.5          # 參數 42 [假外資隔日沖急漲門檻]：前 4 日無買盤/賣超，僅在當日急漲 >= 7.5% 單日暴買，視為疑似隔日沖點火
+DAYTRADE_WASHOUT_LOOKBACK_DAYS = 4             # 參數 43 [隔日沖洗盤換手視窗]：回溯前 1~3 日是否曾出現急漲 (>=5.5%) 或爆量洗盤
+DAYTRADE_WASHOUT_TAKEOVER_BONUS = 15           # 參數 44 [大戶換手承接洗盤加分]：洗盤後量縮守均線且當日法人由賣轉買/續買承接，額外加權 +15 分
 # ==============================================================================
 
 # ==============================================================================
@@ -823,6 +837,211 @@ class KaiserTradeEngine:
         self.df['Is_Overheat_LimitUp_Risk'] = overheat_climax_flags
         self.df['Is_Storm_Safe_Carrier'] = storm_safe_carrier_flags
 
+        # (H) 🌟 v11.9 新增：【雷老闆大戶前期動作三大探針：🐸 溫水煮青蛙吃貨、🕵️ 假外資隔日沖純度濾網、🦅 大戶換手承接洗盤】
+        f_cont_days = [0] * n
+        t_cont_days = [0] * n
+        stealth_accum_flags = [False] * n
+        stealth_accum_days = [0] * n
+        fake_foreign_dt_flags = [False] * n
+        pure_wave_lock_flags = [False] * n
+        washout_takeover_flags = [False] * n
+        inst_purity_tags = ["✅ 籌碼正常 (外資中性/投信中性)"] * n
+        inst_purity_adjs = [0] * n
+        big_player_probe_tags = ["➖ 無特殊前期訊號"] * n
+
+        f_lots_np = self._f_lots_arr
+        t_lots_np = self._t_lots_arr
+        tot_lots_np = self._tot_lots_arr
+
+        for idx in range(eval_start, n):
+            # 1. 計算外資與投信連續買賣超天數 (回溯最多 20 日，確保 latest_only=True 與全序列 100% 零誤差對齊)
+            fc = 0
+            f_cur = f_lots_np[idx]
+            if f_cur > 0:
+                for k in range(idx, max(-1, idx - 20), -1):
+                    if f_lots_np[k] > 0:
+                        fc += 1
+                    else:
+                        break
+            elif f_cur < 0:
+                for k in range(idx, max(-1, idx - 20), -1):
+                    if f_lots_np[k] < 0:
+                        fc -= 1
+                    else:
+                        break
+            f_cont_days[idx] = fc
+
+            tc = 0
+            t_cur = t_lots_np[idx]
+            if t_cur > 0:
+                for k in range(idx, max(-1, idx - 20), -1):
+                    if t_lots_np[k] > 0:
+                        tc += 1
+                    else:
+                        break
+            elif t_cur < 0:
+                for k in range(idx, max(-1, idx - 20), -1):
+                    if t_lots_np[k] < 0:
+                        tc -= 1
+                    else:
+                        break
+            t_cont_days[idx] = tc
+
+            w5_s = max(0, idx - STEALTH_ACCUM_LOOKBACK_DAYS + 1)
+            f_w5 = f_lots_np[w5_s : idx + 1]
+            t_w5 = t_lots_np[w5_s : idx + 1]
+            tot_w5 = tot_lots_np[w5_s : idx + 1]
+            pct_w5 = pct_arr[w5_s : idx + 1]
+            up_w5 = up_rej_arr[w5_s : idx + 1]
+
+            curr_c = c_arr[idx]
+            curr_o = o_arr[idx]
+            curr_h = h_arr[idx]
+            curr_l = l_arr[idx]
+            curr_v = v_arr[idx]
+            curr_ma20 = ma20_arr[idx]
+            curr_ma60 = ma60_arr[idx]
+            curr_mvwap20 = mvwap20_arr[idx]
+            curr_pct = pct_arr[idx]
+            curr_bpos = box_pos_arr[idx]
+            curr_brng = box_rng_arr[idx]
+            curr_bias = bias_arr[idx]
+            curr_i5d = i5d_arr[idx]
+            curr_t5d = t5d_arr[idx]
+            curr_up_rej = bool(up_rej_arr[idx])
+            curr_low_sh = low_sh_arr[idx]
+
+            # 2. 模組 B：🕵️ 籌碼純度與假外資隔日沖濾網
+            f_prev4 = f_w5[:-1] if len(f_w5) > 1 else np.array([])
+            f_prev4_sum = float(np.sum(f_prev4)) if len(f_prev4) > 0 else 0.0
+            f_prev4_pos_cnt = int(np.sum(f_prev4 > 50.0)) if len(f_prev4) > 0 else 0
+
+            sig_signs = [1 if v >= 150.0 else (-1 if v <= -150.0 else 0) for v in f_w5]
+            nz_signs = [s for s in sig_signs if s != 0]
+            sign_flips = sum(1 for a, b in zip(nz_signs[:-1], nz_signs[1:]) if a != b)
+
+            is_single_day_fake_surge = (
+                (curr_pct >= DAYTRADE_FAKE_FOREIGN_SURGE_PCT)
+                and (f_cur >= 600.0)
+                and (f_prev4_sum <= 0.0)
+                and (f_prev4_pos_cnt <= 1)
+                and (t_cur < 150.0)
+                and (curr_t5d < 200.0)
+            )
+            is_alternating_churn = (
+                (len(f_w5) >= 5)
+                and (sign_flips >= 3)
+                and (f_cur >= 300.0)
+                and (curr_t5d < 100.0)
+            )
+            is_fake_dt = bool(is_single_day_fake_surge or is_alternating_churn)
+            fake_foreign_dt_flags[idx] = is_fake_dt
+
+            is_pure_lock = bool(
+                (not is_fake_dt)
+                and (curr_pct < LIMIT_UP_SURGE_PCT)
+                and (curr_i5d >= 300.0 or curr_t5d >= 100.0)
+                and (tc >= INST_PURITY_CONT_MIN_DAYS or (fc >= INST_PURITY_CONT_MIN_DAYS and tc >= 1) or (fc >= 4 and curr_i5d >= 1000.0))
+            )
+            pure_wave_lock_flags[idx] = is_pure_lock
+
+            if is_fake_dt:
+                if is_single_day_fake_surge:
+                    inst_purity_tags[idx] = "⚠️ 疑似隔日沖外資點火 (前4日未買・單日急拉暴買/次日09:15前禁追)"
+                else:
+                    inst_purity_tags[idx] = "⚠️ 疑似隔日沖頻繁換手 (近5日外資一買一賣交替/防開高倒貨)"
+                inst_purity_adjs[idx] = -15
+            elif is_pure_lock:
+                inst_purity_tags[idx] = f"💎 真波段連買鎖碼 (外資連買{max(0, fc)}日/投信連買{max(0, tc)}日)"
+                inst_purity_adjs[idx] = INST_PURITY_LOCK_BONUS
+            else:
+                f_s = f"連買{fc}日" if fc > 0 else (f"連賣{abs(fc)}日" if fc < 0 else "中性")
+                t_s = f"連買{tc}日" if tc > 0 else (f"連賣{abs(tc)}日" if tc < 0 else "中性")
+                inst_purity_tags[idx] = f"✅ 籌碼正常 (外資{f_s}/投信{t_s})"
+                inst_purity_adjs[idx] = 0
+
+            # 3. 模組 A：🐸 大戶溫水煮青蛙吃貨探針 (買到 +3.5% 就停、不墊高成本)
+            s_days = 0
+            for k in range(len(tot_w5)):
+                if (tot_w5[k] >= STEALTH_MIN_INST_LOTS or t_w5[k] >= 25.0) and (STEALTH_DAILY_MIN_PCT <= pct_w5[k] <= STEALTH_DAILY_MAX_PCT) and (not bool(up_w5[k])):
+                    s_days += 1
+            stealth_accum_days[idx] = s_days
+
+            in_low_base_or_tight_box = (curr_bpos <= STEALTH_MAX_BOX_POS_PCT) or (curr_brng <= COILED_MAX_RANGE_PCT and curr_bias <= 7.5)
+            is_stealth = bool(
+                (s_days >= STEALTH_ACCUM_MIN_DAYS)
+                and (curr_i5d >= 200.0 or curr_t5d >= 60.0)
+                and in_low_base_or_tight_box
+                and (curr_c >= curr_ma60 * 0.985)
+                and (-0.8 <= curr_pct <= 5.0)
+                and (not curr_up_rej)
+                and (not is_fake_dt)
+                and (not is_high_box_stagnants[idx])
+            )
+            stealth_accum_flags[idx] = is_stealth
+
+            # 4. 模組 C：🦅 大戶接手隔日沖浮額訊號 (前 1~3 日急漲/洗盤後，量縮回測守支撐且當日法人買超承接)
+            is_washout_takeover = False
+            if idx >= 5 and (not curr_up_rej) and (not is_fake_dt):
+                w_look = max(0, idx - 3)
+                for p_i in range(idx - 1, w_look - 1, -1):
+                    p_pct = pct_arr[p_i]
+                    p_intraday_surge = ((h_arr[p_i] - o_arr[p_i]) / max(o_arr[p_i], 1.0) * 100.0)
+                    p_vol_ratio = v_arr[p_i] / max(vol_ma5_arr[p_i], 1.0)
+                    if (p_pct >= 5.0 or (p_intraday_surge >= 5.5 and bool(up_rej_arr[p_i]))) and (p_vol_ratio >= 1.30):
+                        surge_h = h_arr[p_i]
+                        surge_l = l_arr[p_i]
+                        surge_v = v_arr[p_i]
+                        if (
+                            (curr_c < surge_h * 0.998)
+                            and (-2.5 <= curr_pct <= 4.5)
+                            and (curr_l >= surge_l * 0.99)
+                            and (curr_c >= curr_ma60)
+                            and (curr_c >= min(curr_ma20, curr_mvwap20) * 0.985)
+                            and (curr_v <= surge_v * 0.78)
+                            and ((f_cur >= 150.0) or (t_cur >= 30.0) or (tot_lots_np[idx] >= 120.0))
+                            and (curr_i5d > 0.0 or curr_t5d > 0.0)
+                            and ((curr_c >= curr_o) or (curr_low_sh >= 0.25) or (curr_pct >= -1.2))
+                        ):
+                            is_washout_takeover = True
+                        break
+            washout_takeover_flags[idx] = is_washout_takeover
+
+            # 5. 綜合組裝 BigPlayer_Probe_Tag (大戶前期探針)
+            if is_washout_takeover and is_stealth:
+                big_player_probe_tags[idx] = f"🦅🐸 溫水吃貨＋洗盤換手承接 (5日{s_days}天壓價吸籌・B-1黃金買點)"
+            elif is_washout_takeover:
+                big_player_probe_tags[idx] = "🦅 大戶換手承接洗盤 (急漲後量縮守支撐・法人回頭低接/+15分)"
+            elif is_stealth:
+                big_player_probe_tags[idx] = f"🐸 溫水煮青蛙吃貨 (5日{s_days}天漲<=3.5%壓價吸籌/+15分)"
+            elif is_fake_dt:
+                big_player_probe_tags[idx] = "🚨 疑似隔日沖點火警戒 (嚴禁次日早盤追高)"
+            elif is_fresh_low_base_breakouts[idx]:
+                big_player_probe_tags[idx] = "🌱 季線低位階帶量破繭 (大戶點火首根起漲)"
+            else:
+                big_player_probe_tags[idx] = "➖ 無特殊前期訊號"
+
+        self.df['Foreign_Cont_Days'] = f_cont_days
+        self.df['Trust_Cont_Days'] = t_cont_days
+        self.df['Is_Stealth_Accum'] = stealth_accum_flags
+        self.df['Stealth_Accum_Days'] = stealth_accum_days
+        self.df['Is_Fake_Foreign_DayTrade'] = fake_foreign_dt_flags
+        self.df['Is_Pure_Wave_Lock'] = pure_wave_lock_flags
+        self.df['Is_DayTrade_Washout_Takeover'] = washout_takeover_flags
+        self.df['Inst_Purity_Tag'] = inst_purity_tags
+        self.df['Inst_Purity_Adj'] = inst_purity_adjs
+        self.df['BigPlayer_Probe_Tag'] = big_player_probe_tags
+
+        self._f_cont_arr = f_cont_days
+        self._t_cont_arr = t_cont_days
+        self._stealth_accum_arr = stealth_accum_flags
+        self._stealth_days_arr = stealth_accum_days
+        self._fake_dt_arr = fake_foreign_dt_flags
+        self._pure_lock_arr = pure_wave_lock_flags
+        self._washout_takeover_arr = washout_takeover_flags
+        self._inst_purity_adj_arr = inst_purity_adjs
+        self._bp_probe_tag_arr = big_player_probe_tags
+
         # 儲存陣列參照供 run_analysis 快速讀取
         self._has_trap_arr = has_hist_trap_peaks
         self._trap_dist_arr = hist_peak_dist_pcts
@@ -908,10 +1127,18 @@ class KaiserTradeEngine:
             self.df['Inst_5D_Lots'] = total_daily_lots.rolling(window=5, min_periods=1).sum().round(0)
             self.df['Trust_5D_Lots'] = t_lots_series.rolling(window=5, min_periods=1).sum().round(0)
             self.df['Trust_5D_Buy_Days'] = (t_lots_series > 0).astype(int).rolling(window=5, min_periods=1).sum()
+            self._f_lots_arr = f_lots_series.to_numpy(dtype=float)
+            self._t_lots_arr = t_lots_series.to_numpy(dtype=float)
+            self._d_lots_arr = d_lots_series.to_numpy(dtype=float)
+            self._tot_lots_arr = total_daily_lots.to_numpy(dtype=float)
         else:
             self.df['Inst_5D_Lots'] = 0.0
             self.df['Trust_5D_Lots'] = 0.0
             self.df['Trust_5D_Buy_Days'] = 0
+            self._f_lots_arr = np.zeros(n, dtype=float)
+            self._t_lots_arr = np.zeros(n, dtype=float)
+            self._d_lots_arr = np.zeros(n, dtype=float)
+            self._tot_lots_arr = np.zeros(n, dtype=float)
 
         inst_5d_tags = ["➖ 法人籌碼中性"] * n
         inst_5d_adjs = [0] * n
@@ -1386,6 +1613,12 @@ class KaiserTradeEngine:
                 sig = "多頭蓄勢 (突破後回測支撐)"
             elif self.is_coiled_pre_breakout(i):
                 sig = "底部糾結蓄勢 (準備突破)"
+                if self._bp_probe_tag_arr[i] == "➖ 無特殊前期訊號":
+                    self._bp_probe_tag_arr[i] = "🌱 底部糾結法人潛伏 (箱型收斂<=15%・準備破繭)"
+            elif bool(self._washout_takeover_arr[i]):
+                sig = "多頭蓄勢 (突破後回測支撐)"
+            elif bool(self._stealth_accum_arr[i]) and (self._c[i] >= self._ma20[i] * 0.99) and (self._c[i] >= self._ma60[i]):
+                sig = "底部糾結蓄勢 (準備突破)"
             elif self.is_bullish_engulfing(i):
                 if self._amt_100m[i] >= 1.0 and not self.has_overhead_supply_wall(i) and not self.is_weekly_downtrend(i):
                     sig = "挑戰前高 (上方具歷史套牢反壓)" if near_trap_i else "多頭吞噬"
@@ -1410,6 +1643,7 @@ class KaiserTradeEngine:
         self._signals_arr = signals
         self.df['Signal'] = signals
         self.df['Pattern'] = signals
+        self.df['BigPlayer_Probe_Tag'] = self._bp_probe_tag_arr
 
         inst_tags = ["➖ 一般籌碼"] * n
         inst_adjs = [0] * n
@@ -1433,7 +1667,27 @@ class KaiserTradeEngine:
                 if is_etf_or_etn and not self.is_tier1:
                     final_score = 15
                 else:
-                    final_score = min(155, max(10, base_score + inst_adjs[i] + inst_5d_adj))
+                    # 🌟 v11.9 整合雷老闆三大探針加減分 (溫水吃貨 / 大戶換手承接 / 假外資隔日沖過濾)
+                    v119_probe_adj = 0
+                    if bool(self._fake_dt_arr[i]):
+                        v119_probe_adj -= 15
+                    else:
+                        if bool(self._washout_takeover_arr[i]):
+                            v119_probe_adj += DAYTRADE_WASHOUT_TAKEOVER_BONUS
+                            if sig_i == '多頭蓄勢 (突破後回測支撐)' and not bool(self._cave_vol_arr[i]):
+                                base_score = max(base_score, 70)
+                        if bool(self._stealth_accum_arr[i]) and sig_i != '底部糾結蓄勢 (準備突破)':
+                            v119_probe_adj += STEALTH_ACCUM_BONUS
+                        elif bool(self._stealth_accum_arr[i]) and sig_i == '底部糾結蓄勢 (準備突破)':
+                            v119_probe_adj += 8
+                        elif bool(self._pure_lock_arr[i]) and sig_i not in ('主升段多頭排列', '底部糾結蓄勢 (準備突破)'):
+                            v119_probe_adj += 5
+
+                    final_score = min(155, max(10, base_score + inst_adjs[i] + inst_5d_adj + v119_probe_adj))
+                    if sig_i == '底部糾結蓄勢 (準備突破)':
+                        final_score = min(final_score, 125)
+                    if bool(self._fake_dt_arr[i]) and self._t5d[i] < 200:
+                        final_score = min(final_score, STORM_OVERHEAT_CAP_SCORE)
                     if bool(self._has_trap_arr[i]) and self._trap_dist_arr[i] <= HEADROOM_WARN_PCT:
                         if bool(self._benign_rp_arr[i]):
                             final_score = min(final_score, 155)
@@ -1506,6 +1760,13 @@ class KaiserTradeEngine:
             else:
                 overheat_note = ""
             century_note = " ⚠️ 逼近整數大關 (嚴禁早盤追高，限回測支撐掛單)" if bool(self._near_century_arr[i]) else ""
+            v119_note = ""
+            if bool(self._fake_dt_arr[i]):
+                v119_note = " 🕵️【假外資隔日沖警戒：單日急拉暴買或頻繁一買一賣，次日09:15前嚴禁追高，待隔日沖倒貨完回測再評估】"
+            elif bool(self._washout_takeover_arr[i]):
+                v119_note = " 🦅【大戶換手承接：前波急漲洗盤後量縮守支撐・法人回頭買超接走浮額，B-1軌黃金買點】"
+            elif bool(self._stealth_accum_arr[i]):
+                v119_note = f" 🐸【大戶溫水吃貨：近5日{int(self._stealth_days_arr[i])}天漲<=3.5%壓價吸籌・不墊高成本】"
             
             if sc < 0 or "黑K" in sig or "跌破" in sig:
                 flow = "警戒賣出"
@@ -1571,6 +1832,8 @@ class KaiserTradeEngine:
                 flow = "多頭蓄勢/觀察"
                 strat = f"🛡️ 軌道 B：轉折防守 (嚴守發動K低點，回測 1/2 處分批承接){overheat_note}{century_note}"
             
+            if sc > 0 and v119_note and v119_note not in strat:
+                strat = f"{strat}{v119_note}"
             entry_strategies[i] = strat
             flow_tiers[i] = flow
 

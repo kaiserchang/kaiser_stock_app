@@ -14,7 +14,7 @@ from scan_orchestrator import TaiwanStockDataFetcher
 # ==========================================
 # 1. 系統設定與存檔設定
 # ==========================================
-st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v11.8 破繭獵手・告別追高與極速渦輪旗艦版)", layout="wide")
+st.set_page_config(page_title="Kaiser 量化交易系統 - 全市場雷達 (v11.9 溫水獵手・大戶前期探針與破繭旗艦版)", layout="wide")
 
 CONFIG_FILE = "user_settings.json"
 CACHE_FILES = {
@@ -440,7 +440,7 @@ st.markdown("""
         <span style="font-size: 2.6rem; filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.4));">📡</span>
         <div>
             <h1 style="color: #F8FAFC; font-size: 2.25rem; font-weight: 900; margin: 0; padding: 0; line-height: 1.2; letter-spacing: 0.5px;">
-                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v11.8 破繭獵手與告別追高旗艦版</span>
+                Kaiser 量化交易系統 <span style="font-size: 1.15rem; background: linear-gradient(135deg, #A855F7, #6366F1); color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-weight: 800; vertical-align: middle; box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);">v11.9 溫水獵手與大戶前期探針旗艦版</span>
             </h1>
             <div style="color: #94A3B8; font-size: 1.02rem; font-weight: 600; margin-top: 4px;">
                 全市場多空掃描雷達 ｜ NumPy 1D 極速渦輪核心 ｜ 謝佳穎主控盤量價心法 ＆ 富邦哨兵 v3.9 股性定錨引擎
@@ -456,7 +456,7 @@ st.markdown("""
 st.markdown("""
 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-left: 6px solid #F59E0B; padding: 14px 18px; border-radius: 8px; margin: 8px 0 14px 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);">
     <div style="font-size: 1.25rem; font-weight: 800; color: #FBBF24; display: flex; align-items: center; gap: 8px;">
-        <span>👑 Kaiser 量化交易系統 v11.8 破繭獵手・告別追高旗艦版 (2026-11-03 最新升級：【告別高箱型老牛追高封頂】、【解鎖 👑 大底破繭死鎖】、【新增 🌱 底部糾結蓄勢偵測】、【季線低位階首根起漲加權】)</span>
+        <span>👑 Kaiser 量化交易系統 v11.9 溫水獵手・大戶前期探針開源旗艦版 (2026-11-04 最新升級：【🐸 大戶溫水煮青蛙吃貨探針】、【🕵️ 假外資隔日沖純度濾網】、【🦅 大戶換手承接洗盤訊號】、【🏛️ 近5日官方法人序列預載】)</span>
     </div>
     <div style="font-size: 0.95rem; color: #E2E8F0; margin-top: 8px; line-height: 1.6;">
         <b style="color: #FDE68A;">【v11.7 九大核心精華說明】</b><br>
@@ -489,8 +489,8 @@ with st.sidebar:
     st.markdown("""
     <div style="background: linear-gradient(135deg, #2E1065 0%, #0F172A 100%); border: 1.5px solid #A855F7; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; text-align: center; box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);">
         <div style="font-size: 0.75rem; color: #C084FC; font-weight: 800; letter-spacing: 0.8px;">QUANTITATIVE RADAR</div>
-        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">👑 Kaiser v11.8 破繭獵手旗艦版</div>
-        <div style="font-size: 0.75rem; color: #94A3B8;">2026-11-03 破繭獵手・告別追高與極速渦輪</div>
+        <div style="font-size: 1.1rem; color: #F59E0B; font-weight: 900; margin: 2px 0; text-shadow: 0 0 6px rgba(245, 158, 11, 0.3);">👑 Kaiser v11.9 溫水獵手旗艦版</div>
+        <div style="font-size: 0.75rem; color: #94A3B8;">2026-11-04 溫水獵手・大戶前期探針與破繭</div>
     </div>
     """, unsafe_allow_html=True)
     with st.expander("📋 v11.7 ~ v11.0 升級詳細規範 (極速渦輪引擎/防隔日沖封頂/逆風良駒加權/謝氏量價/四大砲灰防護)", expanded=False):
@@ -712,12 +712,13 @@ if analyze_btn or resume_btn:
                 try:
                     fetcher.load_official_latest_quotes()
                     q_dt_str = fetcher.official_quotes_date.replace("-", "") if getattr(fetcher, 'official_quotes_date', None) else None
-                    fetcher.get_institutional_data_for_date(q_dt_str)
+                    fetcher.preload_recent_institutional_5d(q_dt_str, num_days=5)
                 except Exception as e:
                     pass
             if getattr(fetcher, 'official_quotes_date', None):
                 inst_cnt = len(fetcher.institutional_cache.get(fetcher.default_inst_date, {})) if getattr(fetcher, 'default_inst_date', None) else 0
-                st.success(f"🏛️ **【v11.7 官方雙核校正 ＆ 法人矩陣預載完成】**：已同步最新交易日【`{fetcher.official_quotes_date}`】，預載 {len(fetcher.official_quotes)} 檔上市/上櫃行情（啟動 `.TW`/`.TWO` 智慧直連）與 {inst_cnt} 檔三大法人籌碼！")
+                days_cnt = len(getattr(fetcher, 'recent_5d_inst_dates', [])) or 1
+                st.success(f"🏛️ **【v11.9 官方雙核校正 ＆ 近 {days_cnt} 日三大法人序列預載完成】**：已同步最新交易日【`{fetcher.official_quotes_date}`】，預載 {len(fetcher.official_quotes)} 檔上市/上櫃行情（啟動 `.TW`/`.TWO` 智慧直連）與 {inst_cnt} 檔近 {days_cnt} 日三大法人買賣超序列！")
             else:
                 st.success("🏛️ **【三大法人籌碼矩陣模式啟動】**：已連線證交所 (TWSE) 與櫃買中心 (TPEx)！")
 
@@ -814,6 +815,8 @@ if analyze_btn or resume_btn:
                         '箱型結構標籤': str(latest.get('Box_Structure_Tag', '✅ 正常位階區')),
                         '整數關卡狀態': str(latest.get('Century_Hurdle_Tag', '✅ 無整數關卡反壓')),
                         '法人5日籌碼狀態': str(latest.get('Inst_5D_Tag', '➖ 法人籌碼中性')),
+                        '大戶前期探針': str(latest.get('BigPlayer_Probe_Tag', '➖ 無特殊前期訊號')) if (enable_inst and not fetcher.twse_blocked) else '-',
+                        '籌碼純度與連買': str(latest.get('Inst_Purity_Tag', '✅ 籌碼正常')) if (enable_inst and not fetcher.twse_blocked) else '-',
                         '大盤氣候': str(latest.get('Market_Regime_Tag', cur_market_regime)),
                         '相對強度(RS)': f"{float(latest.get('RS_Value', 0.0)):+.2f}%",
                         '主控量態': str(latest.get('Master_Vol_Tag', '➖ 一般量能')),
@@ -865,7 +868,7 @@ if analyze_btn or resume_btn:
                 completed_count += 1
                 if completed_count % ui_update_step == 0 or completed_count == total_stocks:
                     progress_bar.progress(completed_count / total_stocks)
-                    status_text.text(f"🚀 v11.8 破繭獵手極速掃描進度 ({completed_count} / {total_stocks})...")
+                    status_text.text(f"🚀 v11.9 溫水獵手極速掃描進度 ({completed_count} / {total_stocks})...")
 
                 if completed_count % BATCH_SIZE == 0 or completed_count == total_stocks:
                     if all_results:
@@ -1021,6 +1024,8 @@ format_dict = {
     '箱型結構標籤': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '整數關卡狀態': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '法人5日籌碼狀態': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
+    '大戶前期探針': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
+    '籌碼純度與連買': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '大盤氣候': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '相對強度(RS)': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '主控量態': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
@@ -1035,7 +1040,7 @@ desired_cols = [
     '投信波段累積鎖碼張數（近 60 日推估）',
     '20日MVWAP', '60日套牢AVWAP', '籌碼套牢狀態',
     '箱型位階%', '箱型結構標籤', '整數關卡狀態',
-    '法人5日籌碼狀態', '大盤氣候', '相對強度(RS)',
+    '法人5日籌碼狀態', '大戶前期探針', '籌碼純度與連買', '大盤氣候', '相對強度(RS)',
     '季線(MA60)', '季線之上', '資料來源'
 ]
 

@@ -470,6 +470,73 @@ def test_v118_chrysalis_breaker_and_anti_high_chasing():
     assert flow_coil == "底部蓄勢待發", f"操作分流應為『底部蓄勢待發』，實際為 {flow_coil}"
     print(f"✅ 測試 23 通過: 【v11.8 🌱 底部糾結蓄勢偵測】突破前夕均線糾結+法人吃貨精準識別為『{sig_coil}』({sc_coil}分 / {flow_coil})，不再給 0 分漏網！")
 
+def test_v119_remus_big_player_three_probes():
+    dates = pd.date_range('2026-08-01', periods=65, freq='B')
+
+    # 測試 24: v11.9【🐸 模組 A：大戶溫水煮青蛙吃貨探針 (Stealth_Accumulation_Probe)】
+    # 模擬波段大戶不墊高成本：近 5 日中有 4 日溫和收紅 (單日漲幅 +0.6% ~ +1.8% <= 3.5%)、位於 40 日箱型低位階 (<68%)，且外資與投信連續默默買超
+    closes_st = [60.0]*20 + [63.0]*15 + [59.8]*25 + [60.1, 60.5, 61.0, 61.5, 62.0]
+    opens_st  = [c - 0.3 for c in closes_st]
+    highs_st  = [60.5]*20 + [63.5]*15 + [60.2]*25 + [60.3, 60.7, 61.2, 61.7, 62.2]
+    lows_st   = [59.5]*20 + [62.2]*15 + [59.2]*25 + [59.8, 60.2, 60.7, 61.1, 61.6]
+    vols_st   = [8000000]*60 + [8500000, 8800000, 9000000, 9200000, 9500000] # 尚未爆出 1.382x 長紅
+    f_buy_st  = [0]*60 + [250000, 300000, 280000, 350000, 400000]
+    t_buy_st  = [0]*60 + [60000,  80000,  70000,  90000,  120000]
+    df_st = pd.DataFrame({
+        'Open': opens_st, 'High': highs_st, 'Low': lows_st, 'Close': closes_st, 'Volume': vols_st,
+        'Foreign_Buy': f_buy_st, 'Trust_Buy': t_buy_st
+    }, index=dates)
+    res_st = KaiserTradeEngine(df_st, stock_code='2301', stock_name='光寶科').run_analysis()
+    last_st = res_st.iloc[-1]
+    assert bool(last_st['Is_Stealth_Accum']) == True, "連買壓價 <=3.5% 應觸發 Is_Stealth_Accum (大戶溫水吃貨)"
+    assert int(last_st['Stealth_Accum_Days']) >= 4, f"溫水吃貨天數應 >=4 天，實際為 {last_st['Stealth_Accum_Days']}"
+    assert "🐸 溫水煮青蛙吃貨" in last_st['BigPlayer_Probe_Tag'], f"大戶探針應標示溫水煮青蛙吃貨，實際為 {last_st['BigPlayer_Probe_Tag']}"
+    assert "💎 真波段連買鎖碼" in last_st['Inst_Purity_Tag'], f"籌碼純度應標示真波段連買鎖碼，實際為 {last_st['Inst_Purity_Tag']}"
+    assert last_st['RecommendationScore'] >= 95, f"溫水吃貨潛伏股應獲 >=95 分高權重預警，實際為 {last_st['RecommendationScore']}"
+    print(f"✅ 測試 24 通過: 【v11.9 🐸 大戶溫水煮青蛙吃貨探針】精準抓出 5 日 {last_st['Stealth_Accum_Days']} 天壓價 <=3.5% 吸籌！探針=『{last_st['BigPlayer_Probe_Tag']}』，純度=『{last_st['Inst_Purity_Tag']}』({last_st['RecommendationScore']}分)")
+
+    # 測試 25: v11.9【🕵️ 模組 B：籌碼純度與假外資隔日沖濾網 (Inst_Purity_Filter)】
+    # 模擬前 4 日外資賣超/無買盤，僅在今日急拉 +8.6% 鎖漲停最後 1% 時單日暴買 +1,600 張 (假外資隔日沖)
+    closes_fk = [45.0]*64 + [48.9] # 單日急拉 +8.67%
+    opens_fk  = [44.8]*64 + [45.2]
+    highs_fk  = [45.5]*64 + [49.0]
+    lows_fk   = [44.5]*64 + [45.0]
+    vols_fk   = [6000000]*64 + [18000000]
+    f_buy_fk  = [0]*60 + [-400000, -300000, 0, -500000, 1600000]
+    t_buy_fk  = [0]*65
+    df_fk = pd.DataFrame({
+        'Open': opens_fk, 'High': highs_fk, 'Low': lows_fk, 'Close': closes_fk, 'Volume': vols_fk,
+        'Foreign_Buy': f_buy_fk, 'Trust_Buy': t_buy_fk
+    }, index=dates)
+    res_fk = KaiserTradeEngine(df_fk, stock_code='3035', stock_name='智原').run_analysis()
+    last_fk = res_fk.iloc[-1]
+    assert bool(last_fk['Is_Fake_Foreign_DayTrade']) == True, "前4日賣超僅單日急漲暴買應識別為 Is_Fake_Foreign_DayTrade"
+    assert "⚠️ 疑似隔日沖外資點火" in last_fk['Inst_Purity_Tag'], f"應標示疑似隔日沖外資點火，實際為 {last_fk['Inst_Purity_Tag']}"
+    assert last_fk['RecommendationScore'] <= 85, f"假外資隔日沖點火股應強制封頂 <=85 分踢出 TOP 3，實際為 {last_fk['RecommendationScore']}"
+    assert "🕵️【假外資隔日沖警戒" in last_fk['EntryStrategy'], f"進場指引應附加假外資隔日沖警戒，實際為 {last_fk['EntryStrategy']}"
+    print(f"✅ 測試 25 通過: 【v11.9 🕵️ 假外資隔日沖純度濾網】成功識破單日急拉假外資！標籤=『{last_fk['Inst_Purity_Tag']}』，強制壓回 {last_fk['RecommendationScore']} 分 (不進TOP3)！")
+
+    # 測試 26: v11.9【🦅 模組 C：大戶接手隔日沖浮額訊號 (DayTrade_Washout_Takeover)】
+    # 模擬 2 日前帶量急漲 +6.8% (隔日沖進場)，昨日與今日量縮拉回守住紅K低點與 20日MVWAP，且今日外資與投信回頭買超接走浮額
+    closes_wt = [40.0]*62 + [42.72, 41.80, 41.95]
+    opens_wt  = [39.8]*62 + [40.10, 42.50, 41.60]
+    highs_wt  = [40.4]*62 + [43.20, 42.60, 42.10]
+    lows_wt   = [39.6]*62 + [40.00, 41.40, 41.50]
+    vols_wt   = [8000000]*62 + [22000000, 12000000, 9500000] # 突破日2.2萬張 -> 今日量縮至9500張 (< 78%)
+    f_buy_wt  = [0]*60 + [300000, 500000, 1200000, -800000, 650000] # 昨日隔日沖倒貨 -800張，今日真大戶回頭買 +650張
+    t_buy_wt  = [0]*60 + [50000,  100000, 200000,  50000,   180000]
+    df_wt = pd.DataFrame({
+        'Open': opens_wt, 'High': highs_wt, 'Low': lows_wt, 'Close': closes_wt, 'Volume': vols_wt,
+        'Foreign_Buy': f_buy_wt, 'Trust_Buy': t_buy_wt
+    }, index=dates)
+    res_wt = KaiserTradeEngine(df_wt, stock_code='2352', stock_name='佳世達').run_analysis()
+    last_wt = res_wt.iloc[-1]
+    assert bool(last_wt['Is_DayTrade_Washout_Takeover']) == True, "急漲洗盤後量縮守支撐且法人回頭買超應觸發 Is_DayTrade_Washout_Takeover"
+    assert "🦅" in last_wt['BigPlayer_Probe_Tag'], f"大戶探針應包含 🦅 換手承接，實際為 {last_wt['BigPlayer_Probe_Tag']}"
+    assert last_wt['RecommendationScore'] >= 85, f"大戶換手承接 B-1 黃金買點應獲 >=85 高分，實際為 {last_wt['RecommendationScore']}"
+    assert "🦅【大戶換手承接" in last_wt['EntryStrategy'], f"指引應包含大戶換手承接，實際為 {last_wt['EntryStrategy']}"
+    print(f"✅ 測試 26 通過: 【v11.9 🦅 大戶接手隔日沖浮額訊號】精準捕捉洗盤後法人回頭承接！探針=『{last_wt['BigPlayer_Probe_Tag']}』({last_wt['RecommendationScore']}分 / B-1黃金買點)！")
+
 if __name__ == '__main__':
     test_bearish_calibration()
     test_tier1_dynamic_attack_k()
@@ -484,4 +551,5 @@ if __name__ == '__main__':
     test_v116_qisda_faraday_overheat_limitup_and_safe_carrier()
     test_v117_turbo_engine_equivalence_and_speed()
     test_v118_chrysalis_breaker_and_anti_high_chasing()
-    print("🎉 Kaiser v11.8 破繭獵手・告別追高與極速渦輪旗艦版 全部 23 項單元測試驗證 100% 通過！")
+    test_v119_remus_big_player_three_probes()
+    print("🎉 Kaiser v11.9 溫水獵手・大戶前期探針與破繭旗艦版 全部 26 項單元測試驗證 100% 通過！")

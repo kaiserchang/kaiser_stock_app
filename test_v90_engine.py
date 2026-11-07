@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Kaiser 量化交易系統 v11.8 破繭獵手・告別追高與極速渦輪旗艦版 - 核心演算法單元驗證腳本 (全 23 項驗證套件)
+Kaiser 量化交易系統 v12.0 全域戰情室・溫水獵手、大戶前期探針與破繭獵手開源旗艦版 - 核心演算法單元驗證腳本 (全 27 項驗證套件)
 涵蓋：
 - 測試 1~10: v9.2 ~ v10.9 黑K校準、慢牛門檻、ETF分級、博大條款、萬海三維冤魂隔離、和碩回測保護、聚陽條款
 - 測試 11: v11.0 模組一【緯創條款】近 40 日箱型位階因子 (中軸扣 15 分不歸零 vs 箱底支撐加 10 分)
@@ -537,6 +537,24 @@ def test_v119_remus_big_player_three_probes():
     assert "🦅【大戶換手承接" in last_wt['EntryStrategy'], f"指引應包含大戶換手承接，實際為 {last_wt['EntryStrategy']}"
     print(f"✅ 測試 26 通過: 【v11.9 🦅 大戶接手隔日沖浮額訊號】精準捕捉洗盤後法人回頭承接！探針=『{last_wt['BigPlayer_Probe_Tag']}』({last_wt['RecommendationScore']}分 / B-1黃金買點)！")
 
+
+def test_v120_war_room_ui_and_schema():
+    import ast
+    with open('k_radar.py', 'r', encoding='utf-8') as f:
+        kr_src = f.read()
+    tree = ast.parse(kr_src)
+    assert tree is not None, 'k_radar.py 應通過 Python AST 語法解析'
+    assert 'v12.0 全域戰情室' in kr_src, 'k_radar.py 應包含 v12.0 全域戰情室標頭'
+    assert 'st.tabs(' in kr_src, 'k_radar.py 應包含四大主頁籤 st.tabs 導航'
+    assert 'collapsedControl' in kr_src and 'stExpandSidebarButton' in kr_src, 'k_radar.py 應保留手機與電腦版收合側邊欄展開按鈕'
+    assert '@media (max-width: 768px)' in kr_src, 'k_radar.py 應包含手機版 RWD 響應式樣式'
+    assert '大戶前期探針' in kr_src and '籌碼純度與連買' in kr_src, 'k_radar.py 應完整包含 32 欄大戶探針欄位'
+    df_c_buy = pd.read_csv('cache_mode_c_buy.csv')
+    assert len(df_c_buy.columns) == 32, f'cache_mode_c_buy.csv 應為 32 欄，實際為 {len(df_c_buy.columns)}'
+    scores = df_c_buy['推薦分數'].tolist()
+    assert scores == sorted(scores, reverse=True), 'cache_mode_c_buy.csv 應預設依推薦分數由高到低降冪排序'
+    print(f'✅ 測試 27 通過: 【v12.0 全域戰情室 UI/UX 架構、RWD 樣式、32 欄位對齊與預設降冪排序】100% 驗證通過 (買進池共 {len(df_c_buy)} 檔，榜首 {df_c_buy.iloc[0]["名稱"]} {df_c_buy.iloc[0]["推薦分數"]}分)！')
+
 if __name__ == '__main__':
     test_bearish_calibration()
     test_tier1_dynamic_attack_k()
@@ -552,4 +570,5 @@ if __name__ == '__main__':
     test_v117_turbo_engine_equivalence_and_speed()
     test_v118_chrysalis_breaker_and_anti_high_chasing()
     test_v119_remus_big_player_three_probes()
-    print("🎉 Kaiser v11.9 溫水獵手・大戶前期探針與破繭旗艦版 全部 26 項單元測試驗證 100% 通過！")
+    test_v120_war_room_ui_and_schema()
+    print("🎉 Kaiser v12.0 全域戰情室・溫水獵手與大戶前期探針開源旗艦版 全部 27 項單元測試驗證 100% 通過！")

@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v12.0 全域戰情室・溫水獵手、大戶前期探針與破繭獵手開源旗艦版
-(Kaiser-K-Trade Engine v12.0 War-Room UI/UX, Stealth Accumulation Probe, Chrysalis Breaker & Turbo Flagship)
+Kaiser 量化交易系統 v12.1 北極星雙輪驅動・波段當沖雙棲探針與溫水獵手開源旗艦版
+(Kaiser-K-Trade Engine v12.1 North Star Dual-Engine, DayTrade Suitability Probe, Stealth Accumulation & Turbo Flagship)
 分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩、
 高箱型老牛封頂續抱(台泥/合庫金條款)、大底破繭死鎖解封、底部糾結蓄勢(準備突破)偵測與百倍極速運算核心
 ================================================================================
-版本：v12.0 Kaiser 全域戰情室・溫水獵手與破繭開源旗艦版 (2026-11-05 同步 v12.0 全域戰情室 UI/UX 與 v11.9 雷老闆大戶前期三大探針；2026-11-03 (2026-11-03 新增【v11.8 四大破繭獵手與告別追高升級：
+版本：v12.1 Kaiser 北極星雙輪驅動・波段當沖雙棲探針與溫水獵手開源旗艦版 (2026-11-06 新增【v12.1 北極星雙輪驅動升級：向量化 5日平均振幅% (ATR_5D_Pct)、當日振幅% (Intraday_Range_Pct)、⚡ 北極星當沖與雙棲適性探針 (Trade_Mode_Tag / Is_DayTrade_Ready) 及日內 T+0 子母雙單戰術指引】；2026-11-05 同步 v12.0 全域戰情室 UI/UX 與 v11.9 雷老闆大戶前期三大探針；2026-11-03 (2026-11-03 新增【v11.8 四大破繭獵手與告別追高升級：
   1. 台泥/合庫金條款：無攻擊量之『主升段多頭排列』強制封頂 82 分歸入持股續抱區，近 40 日高箱型位階 (>=78%) 未帶量突破前高或連漲末段老牛嚴禁混入 TOP 3 新買進池；5 日法人淨賣超 (>=500張) 強制扣分並取消逆風避風港加權；
   2. 大底破繭死鎖解封與季線首根起漲加權：修正 250 日無差別套牢牆死鎖 Bug，解封『👑 大底破繭 (長期整理突破)』，並對季線旁低乖離 (0%~8.5%) 帶量突破且法人鎖碼之首根起漲股豁免箱型中軸扣分、改授 +10 分起漲加權；
   3. 新增『🌱 底部糾結蓄勢 (準備突破)』偵測引擎：自動發掘近 25 日箱型振幅收斂 (<=15%)、均線高度糾結 (<=3.8%)、法人悄悄鎖碼且兵臨箱頂頸線城下之準突破好股；
@@ -101,6 +101,16 @@ INST_PURITY_LOCK_BONUS = 10                    # 參數 41 [真波段連買純�
 DAYTRADE_FAKE_FOREIGN_SURGE_PCT = 7.5          # 參數 42 [假外資隔日沖急漲門檻]：前 4 日無買盤/賣超，僅在當日急漲 >= 7.5% 單日暴買，視為疑似隔日沖點火
 DAYTRADE_WASHOUT_LOOKBACK_DAYS = 4             # 參數 43 [隔日沖洗盤換手視窗]：回溯前 1~3 日是否曾出現急漲 (>=5.5%) 或爆量洗盤
 DAYTRADE_WASHOUT_TAKEOVER_BONUS = 15           # 參數 44 [大戶換手承接洗盤加分]：洗盤後量縮守均線且當日法人由賣轉買/續買承接，額外加權 +15 分
+
+# --- v12.1 北極星雙輪驅動・波段賺月薪＆當沖賺日薪雙棲適性探針參數 (2026-11-06 實戰進化) ---
+DAYTRADE_ATR5_MIN_PCT = 3.2                    # 參數 45 [北極星當沖5日均幅門檻]：近 5 日平均振幅 >= 3.2% 具備日內當沖跳動 2~4 檔與扣抵摩擦成本空間
+DAYTRADE_TODAY_RANGE_MIN_PCT = 3.5             # 參數 46 [北極星當日振幅門檻]：當日高低振幅 >= 3.5% 視為日內高波動活水
+DAYTRADE_HIGH_TURNOVER_ATR_PCT = 3.5           # 參數 47 [純當沖高周轉振幅門檻]：5日均幅 >= 3.5% 或當日振幅 >= 3.8% 且帶量 >= 1.20x，即使波段位階高檔封頂仍列為日內當沖獵靶
+DAYTRADE_CARRIER_T0_MIN_PCT = 1.8              # 參數 48 [良駒/ETF日內做T振幅門檻]：Tier 1 大航母良駒或 ETF 5日均幅 >= 1.8% 或當日振幅 >= 2.0% 具備紫線破底翻做 T 價差空間
+DAYTRADE_MIN_VOL_LOTS = 2500.0                 # 參數 49 [當沖五檔流動性門檻]：5 日均量 >= 2,500 張 或 5 日均成交額 >= 1.5 億元，確保日內子母單進出零滑價
+DAYTRADE_CLOSE_STRENGTH_MIN = 0.50             # 參數 50 [日內收盤強勢度門檻]：(Close - Low) / (High - Low) >= 0.50 確保收盤站穩日內中軸之上
+DAYTRADE_PRICE_MIN = 15.0                      # 參數 51 [當沖黃金Tick下界]：股價 >= 15 元
+DAYTRADE_PRICE_MAX = 500.0                     # 參數 52 [當沖黃金Tick上界]：股價 <= 500 元 (最佳五檔跳動區間)
 # ==============================================================================
 
 # ==============================================================================
@@ -313,6 +323,9 @@ class KaiserTradeEngine:
         self._amt_ma5_100m = self.df['Amount_MA5_100M'].fillna(0.0).to_numpy(dtype=float)
         self._body = self.df['Body'].fillna(0.0).to_numpy(dtype=float)
         self._pct_chg = self.df['Pct_Change'].fillna(0.0).to_numpy(dtype=float)
+        self._range_pct = self.df['Intraday_Range_Pct'].fillna(0.0).to_numpy(dtype=float) if 'Intraday_Range_Pct' in self.df.columns else np.zeros(n)
+        self._atr5_pct = self.df['ATR_5D_Pct'].fillna(0.0).to_numpy(dtype=float) if 'ATR_5D_Pct' in self.df.columns else np.zeros(n)
+        self._close_str = self.df['Close_Strength_Ratio'].fillna(0.5).to_numpy(dtype=float) if 'Close_Strength_Ratio' in self.df.columns else np.full(n, 0.5)
         self._mvwap20 = self.df['MVWAP_20'].fillna(0.0).to_numpy(dtype=float)
         self._dif = self.df['DIF'].fillna(0.0).to_numpy(dtype=float)
         self._macd_sig = self.df['MACD_Signal'].fillna(0.0).to_numpy(dtype=float)
@@ -372,6 +385,12 @@ class KaiserTradeEngine:
         self.df['Body_Abs'] = self.df['Body'].abs()
         self.df['Range'] = self.df['High'] - self.df['Low']
         self.df['Pct_Change'] = self.df['Close'].pct_change().fillna(0.0) * 100
+
+        # 🌟 v12.1 新增：當日振幅% (Intraday_Range_Pct)、5日平均振幅% (ATR_5D_Pct) 與日內收盤強勢度 (Close_Strength_Ratio)
+        prev_close_s = self.df['Close'].shift(1).fillna(self.df['Open']).replace(0, 1.0)
+        self.df['Intraday_Range_Pct'] = ((self.df['High'] - self.df['Low']) / prev_close_s * 100.0).round(2)
+        self.df['ATR_5D_Pct'] = self.df['Intraday_Range_Pct'].rolling(window=5, min_periods=1).mean().round(2)
+        self.df['Close_Strength_Ratio'] = ((self.df['Close'] - self.df['Low']) / self.df['Range'].replace(0, 1.0)).clip(0.0, 1.0).round(2)
 
         # 20日成交量加權平均成本 (MVWAP_20)
         vol_price = self.df['Close'] * self.df['Volume']
@@ -1747,6 +1766,8 @@ class KaiserTradeEngine:
 
         entry_strategies = ["➖ 觀望 (無明顯型態或量價背離，不符進場標準)"] * n
         flow_tiers = ["觀望整理"] * n
+        trade_mode_tags = ["➖ 觀望整理 (5日均幅0.0%)"] * n
+        is_dt_ready_flags = [False] * n
 
         for i in range(eval_start, n):
             sig = signals[i]
@@ -1834,9 +1855,71 @@ class KaiserTradeEngine:
             
             if sc > 0 and v119_note and v119_note not in strat:
                 strat = f"{strat}{v119_note}"
+
+            # 🌟 v12.1 新增：⚡ 北極星當沖與雙棲適性探針 (DayTrade_Suitability_Probe)
+            atr5_val = float(self._atr5_pct[i])
+            rng_today_val = float(self._range_pct[i])
+            c_str_val = float(self._close_str[i])
+            v_ratio_val = float(self._vol_ma5_ratio[i])
+            c_curr_val = float(self._c[i])
+            o_curr_val = float(self._o[i])
+            vol_ma5_lots = (float(self._vol_ma5[i]) / 1000.0) if (self._max_vol > 10000) else float(self._vol_ma5[i])
+            amt_ma5_val = float(self._amt_ma5_100m[i])
+            has_dt_liq = (vol_ma5_lots >= DAYTRADE_MIN_VOL_LOTS) or (amt_ma5_val >= 1.5) or self.is_tier1
+            has_dt_amp = (atr5_val >= DAYTRADE_ATR5_MIN_PCT) or (atr5_val >= 2.8 and rng_today_val >= DAYTRADE_TODAY_RANGE_MIN_PCT)
+            in_tick_zone = (DAYTRADE_PRICE_MIN <= c_curr_val <= DAYTRADE_PRICE_MAX)
+            strong_intraday = (c_str_val >= DAYTRADE_CLOSE_STRENGTH_MIN) and (not bool(self._up_rej[i])) and (c_curr_val >= o_curr_val * 0.995)
+
+            if sc < 0 or "黑K" in sig or "跌破" in sig:
+                t_mode_tag = f"⚠️ 空方風控警戒 (5日均幅{atr5_val:.1f}%・禁作多)"
+                dt_ready = False
+            elif is_etf_or_etn and not self.is_tier1:
+                t_mode_tag = f"🚫 低量ETF禁當沖 (5日均幅{atr5_val:.1f}%・防滑價)"
+                dt_ready = False
+            elif bool(self._fake_dt_arr[i]):
+                t_mode_tag = f"🕵️ 隔日沖倒貨警戒 (5日均幅{atr5_val:.1f}%・09:15前禁追)"
+                dt_ready = False
+            elif bool(self._climax_arr[i]):
+                t_mode_tag = f"🚨 高乖離防隔日沖 (5日均幅{atr5_val:.1f}%・禁早盤追高)"
+                dt_ready = False
+            elif bool(self._weak_rp_arr[i]):
+                t_mode_tag = f"🛑 前高量縮背離 (5日均幅{atr5_val:.1f}%・待帶量突破)"
+                dt_ready = False
+            elif (not is_etf_or_etn) and sc >= 75 and has_dt_liq and has_dt_amp and in_tick_zone and strong_intraday and (not bool(self._high_stag_arr[i])):
+                t_mode_tag = f"☯️ 波段當沖雙棲 (5日均幅{atr5_val:.1f}%/今日{rng_today_val:.1f}%・攻守兼備)"
+                dt_ready = True
+            elif (not is_etf_or_etn) and sc > 0 and has_dt_liq and ((atr5_val >= DAYTRADE_HIGH_TURNOVER_ATR_PCT) or (atr5_val >= 2.8 and rng_today_val >= 3.8)) and (v_ratio_val >= 1.20) and strong_intraday and in_tick_zone:
+                t_mode_tag = f"⚡ 當沖高周轉獵靶 (5日均幅{atr5_val:.1f}%/今日{rng_today_val:.1f}%・限日內T+0)"
+                dt_ready = True
+            elif sc > 0 and (self.is_tier1 or self.is_passive_target) and ((atr5_val >= DAYTRADE_CARRIER_T0_MIN_PCT) or (rng_today_val >= 2.0)):
+                t_mode_tag = f"🛡️ 良駒波段+做T池 (5日均幅{atr5_val:.1f}%/今日{rng_today_val:.1f}%・破底翻做T)"
+                dt_ready = True
+            elif sc >= 70:
+                t_mode_tag = f"🌊 波段溫水潛伏 (5日均幅{atr5_val:.1f}%・低波鎖碼抱波段)"
+                dt_ready = False
+            elif sc > 0:
+                t_mode_tag = f"🛡️ 波段續抱觀察 (5日均幅{atr5_val:.1f}%・守支撐低接)"
+                dt_ready = False
+            else:
+                t_mode_tag = f"➖ 觀望整理 (5日均幅{atr5_val:.1f}%)"
+                dt_ready = False
+
+            if sc > 0 and dt_ready:
+                if t_mode_tag.startswith("☯️") or t_mode_tag.startswith("⚡"):
+                    dt_note = f" ⚡【北極星日內T+0：5日均幅{atr5_val:.1f}%活水！09:15後站穩紫線VWAP准買2張(先鋒單跳2~4檔鎖利移保本+收割單抱紫線，13:20必平)】"
+                    if dt_note not in strat:
+                        strat = f"{strat}{dt_note}"
+                elif t_mode_tag.startswith("🛡️ 良駒波段+做T池") and "做T" not in strat:
+                    dt_note = f" 🔄【良駒日內做T：5日均幅{atr5_val:.1f}%，早盤急殺不追空，待09:15後縮量站回紫線VWAP買子單做T賺價差降成本】"
+                    strat = f"{strat}{dt_note}"
+
+            trade_mode_tags[i] = t_mode_tag
+            is_dt_ready_flags[i] = dt_ready
             entry_strategies[i] = strat
             flow_tiers[i] = flow
 
+        self.df['Trade_Mode_Tag'] = trade_mode_tags
+        self.df['Is_DayTrade_Ready'] = is_dt_ready_flags
         self.df['EntryStrategy'] = entry_strategies
         self.df['FlowTier'] = flow_tiers
         self.df['MarketTier'] = self.market_tier

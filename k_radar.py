@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 全市場掃描雷達 v12.0 全域戰情室・溫水獵手與大戶前期探針開源旗艦版 (k_radar.py)
+Kaiser 全市場掃描雷達 v12.1 全域戰情室・北極星雙輪驅動與溫水獵手開源旗艦版 (k_radar.py)
 (Kaiser Full-Market Scanner Radar v12.0 Deep Indigo Navy & Gold/Silver War Room UI/UX Flagship)
 ================================================================================
-版本：v12.0 深邃靛藍黑金與銀光高奢旗艦版 (2026-11-06 Deep Indigo & Luxury Gold/Silver 定版)
+版本：v12.1 北極星雙輪驅動・深邃靛藍黑金與銀光高奢旗艦版 (2026-11-06 v12.0全戰情室UI + v12.1當沖雙棲探針定版)
 核心視覺與工程設計：
 1. 【🎨 深藍・黑藍・靛藍底蘊 × 金銀雙金屬相映 (Deep Indigo & Gold/Silver)】：
    - 全域畫布：採用 `#0A0E1A` 深黑海軍藍搭配頂部午夜靛藍微光，沉穩靜謐、純粹高奢。
@@ -35,7 +35,7 @@ from scan_orchestrator import TaiwanStockDataFetcher
 # 1. 系統設定與存檔設定
 # ==========================================
 st.set_page_config(
-    page_title="Kaiser 全市場掃描雷達 v12.0｜溫水獵手・大戶前期探針與破繭開源旗艦版",
+    page_title="Kaiser 北極星全市場掃描雷達 v12.1｜北極星雙輪驅動・溫水獵手與大戶探針開源旗艦版",
     page_icon="📡",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -373,13 +373,14 @@ section[data-testid="stSidebar"] h4 {{
 /* 皇家徽章：香檳金到黃金的金屬漸層配深黑字 */
 .kaiser-royal-badge {{
     font-size: 0.84rem;
-    background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 50%, #9E7B1C 100%);
-    color: #0A0F1D;
+    background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 55%, #B8860B 100%);
+    color: #0A0F1D !important;
     padding: 3px 14px;
     border-radius: 999px;
     font-weight: 900;
     border: 1.5px solid #FFFFFF;
-    box-shadow: 0 0 14px rgba(212, 175, 55, 0.50);
+    text-shadow: none !important;
+    box-shadow: 0 0 12px rgba(212, 175, 55, 0.45);
 }}
 .kaiser-hero-sub {{
     color: #CBD5E1;
@@ -704,8 +705,21 @@ div[role="tabpanel"] {{
 }}
 .stTabs div[data-testid="stHorizontalBlock"]:has(div[data-testid="stCheckbox"]) {{
     margin-top: 2px !important;
-    margin-bottom: 0px !important;
+    margin-bottom: 4px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
     align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+}}
+.stTabs div[data-testid="stHorizontalBlock"]:has(div[data-testid="stCheckbox"]) > div,
+.stTabs div[data-testid="stHorizontalBlock"]:has(div[data-testid="stCheckbox"]) > div[data-testid="stColumn"],
+.stTabs div[data-testid="stHorizontalBlock"]:has(div[data-testid="stCheckbox"]) > div[data-testid="column"] {{
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: max-content !important;
 }}
 .stTabs div[data-testid="stHorizontalBlock"]:has(div[data-testid="stTextInput"]) {{
     margin-top: 0px !important;
@@ -713,15 +727,16 @@ div[role="tabpanel"] {{
     align-items: center !important;
 }}
 
-/* (A) 5 大方框快篩晶片 (Checkbox)：深黑海軍藍未選、金屬漸層選中 */
+/* (A) 左靠緊湊型快篩晶片 (Checkbox)：深黑海軍藍未選、金屬漸層選中，自動依文字寬度緊湊排列 */
 .stTabs div[data-testid="stCheckbox"] {{
     background: linear-gradient(180deg, #131A30 0%, #0B1020 100%) !important;
     border: 1px solid #24304D !important;
     border-radius: 7px !important;
-    padding: 0px 10px !important;
+    padding: 0px 12px !important;
     min-height: 32px !important;
     height: 32px !important;
-    display: flex !important;
+    width: max-content !important;
+    display: inline-flex !important;
     align-items: center !important;
     margin: 0px !important;
     transition: all 0.18s ease !important;
@@ -731,9 +746,9 @@ div[role="tabpanel"] {{
     height: 30px !important;
     padding: 0px !important;
     margin: 0px !important;
-    display: flex !important;
+    display: inline-flex !important;
     align-items: center !important;
-    width: 100% !important;
+    width: max-content !important;
 }}
 .stTabs div[data-testid="stCheckbox"]:hover {{
     border-color: #D4AF37 !important;
@@ -861,23 +876,31 @@ div[data-testid="stDownloadButton"] > button p {{
 section[data-testid="stSidebar"] div[data-testid="stButton"] > button[kind="primary"],
 section[data-testid="stSidebar"] div[data-testid="stButton"] > button[data-testid="baseButton-primary"],
 section[data-testid="stSidebar"] div[data-testid="stButton"] > button[data-testid="stBaseButton-primary"] {{
-    background: linear-gradient(180deg, #F3E5AB 0%, #D4AF37 40%, #7A5C10 82%, #141B33 100%) !important;
+    background: linear-gradient(180deg, #F3E5AB 0%, #D4AF37 46%, #8A6612 84%, #141B33 100%) !important;
     color: #0A0F1D !important;
-    border: 2px solid #FEF08A !important;
-    border-radius: 10px !important;
-    font-size: 1.12rem !important;
+    border: 2.2px solid #FEF08A !important;
+    border-radius: 12px !important;
+    font-size: 1.24rem !important;
     font-weight: 900 !important;
-    min-height: 46px !important;
-    padding: 8px 16px !important;
-    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.50), 0 0 14px rgba(254, 240, 138, 0.40), inset 0 1px 3px rgba(255, 255, 255, 0.6) !important;
-    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.6) !important;
+    min-height: 54px !important;
+    padding: 11px 18px !important;
+    margin-top: 4px !important;
+    margin-bottom: 4px !important;
+    box-shadow: 0 6px 22px rgba(212, 175, 55, 0.55), 0 0 15px rgba(254, 240, 138, 0.42), inset 0 1px 3px rgba(255, 255, 255, 0.65) !important;
+    text-shadow: none !important;
     transition: all 0.2s ease !important;
 }}
 section[data-testid="stSidebar"] div[data-testid="stButton"] > button[kind="primary"] p,
 section[data-testid="stSidebar"] div[data-testid="stButton"] > button[data-testid="baseButton-primary"] p,
-section[data-testid="stSidebar"] div[data-testid="stButton"] > button[data-testid="stBaseButton-primary"] p {{
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button[data-testid="stBaseButton-primary"] p,
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button[kind="primary"] span,
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button[data-testid="baseButton-primary"] span,
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button[data-testid="stBaseButton-primary"] span {{
     color: #0A0F1D !important;
+    font-size: 1.22rem !important;
     font-weight: 900 !important;
+    letter-spacing: 0.5px !important;
+    text-shadow: none !important;
 }}
 section[data-testid="stSidebar"] div[data-testid="stButton"] > button[kind="primary"]:hover,
 section[data-testid="stSidebar"] div[data-testid="stButton"] > button[data-testid="baseButton-primary"]:hover,
@@ -1071,7 +1094,7 @@ with st.sidebar:
     st.markdown("""
     <div style="background: linear-gradient(135deg, #16203D 0%, #0E1629 52%, #2E2209 100%); border: 1.5px solid #D4AF37; border-radius: 11px; padding: 9px 12px; margin-top: 0px; margin-bottom: 14px; text-align: center; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7), 0 0 14px rgba(212, 175, 55, 0.25);">
         <div style="font-size: 0.68rem; color: #94A3B8; font-weight: 800; letter-spacing: 1.2px;">DARK LUXURY WAR ROOM</div>
-        <div style="font-size: 1.08rem; color: #FFFFFF; font-weight: 900; margin: 2px 0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);"><span style="color:#D4AF37;">👑 Kaiser</span> v12.0 旗艦版</div>
+        <div style="font-size: 1.08rem; color: #FFFFFF; font-weight: 900; margin: 2px 0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);"><span style="color:#D4AF37;">👑 Kaiser</span> v12.1 旗艦版</div>
         <div style="font-size: 0.72rem; color: #CBD5E1; font-weight: 700;">溫水獵手・大戶探針・極速渦輪</div>
     </div>
     """, unsafe_allow_html=True)
@@ -1256,7 +1279,7 @@ if analyze_btn or resume_btn:
             if getattr(fetcher, 'official_quotes_date', None):
                 inst_cnt = len(fetcher.institutional_cache.get(fetcher.default_inst_date, {})) if getattr(fetcher, 'default_inst_date', None) else 0
                 days_cnt = len(getattr(fetcher, 'recent_5d_inst_dates', [])) or 1
-                st.success(f"🏛️ **【v12.0 官方雙核校正 ＆ 近 {days_cnt} 日三大法人序列預載完成】**：已同步最新交易日【`{fetcher.official_quotes_date}`】，預載 {len(fetcher.official_quotes):,} 檔上市/上櫃行情（啟動 `.TW`/`.TWO` 智慧直連）與 {inst_cnt:,} 檔近 {days_cnt} 日三大法人買賣超序列！")
+                st.success(f"🏛️ **【v12.1 官方雙核校正 ＆ 近 {days_cnt} 日三大法人序列預載完成】**：已同步最新交易日【`{fetcher.official_quotes_date}`】，預載 {len(fetcher.official_quotes):,} 檔上市/上櫃行情（啟動 `.TW`/`.TWO` 智慧直連）與 {inst_cnt:,} 檔近 {days_cnt} 日三大法人買賣超序列！")
 
         pre_scan_market = get_market_regime() or {}
         cur_market_pct = float(pre_scan_market.get("pct", 0.0))
@@ -1362,7 +1385,9 @@ if analyze_btn or resume_btn:
                         '大盤氣候': str(latest.get('Market_Regime_Tag', cur_market_regime)),
                         '相對強度(RS)': f"{float(latest.get('RS_Value', 0.0)):+.2f}%",
                         '主控量態': str(latest.get('Master_Vol_Tag', '➖ 一般量能')),
-                        '建議股性': str(latest.get('Suggested_Category_Tag', '🎯 精密轉折部隊 (PIVOT)'))
+                        '建議股性': str(latest.get('Suggested_Category_Tag', '🎯 精密轉折部隊 (PIVOT)')),
+                        '5日平均振幅%': round(float(latest.get('ATR_5D_Pct', 0.0)), 2),
+                        '作戰模式與當沖適性': str(latest.get('Trade_Mode_Tag', '➖ 觀望整理'))
                     }
             except Exception as e:
                 return {"代碼": stock_id, "名稱": stock_name, "狀態": "失敗", "原因": f"程式執行錯誤: {str(e)}"}
@@ -1405,7 +1430,7 @@ if analyze_btn or resume_btn:
                 completed_count += 1
                 if completed_count % ui_update_step == 0 or completed_count == total_stocks:
                     progress_bar.progress(completed_count / total_stocks)
-                    status_text.text(f"🚀 v12.0 全域戰情室極速掃描進度 ({completed_count} / {total_stocks})...")
+                    status_text.text(f"🚀 v12.1 全域戰情室極速掃描進度 ({completed_count} / {total_stocks})...")
 
                 if completed_count % BATCH_SIZE == 0 or completed_count == total_stocks:
                     if all_results:
@@ -1492,11 +1517,11 @@ st.markdown(f"""
 <div class="kaiser-hero-banner">
     <div>
         <div class="kaiser-hero-title">
-            <span>📡 Kaiser 全市場掃描雷達</span>
-            <span class="kaiser-royal-badge">👑 v12.0 溫水獵手・大戶探針開源旗艦版</span>
+            <span>📡 Kaiser 北極星全市場掃描雷達</span>
+            <span class="kaiser-royal-badge">👑 v12.1 北極星雙輪・溫水獵手開源旗艦版</span>
         </div>
         <div class="kaiser-hero-sub">
-            <span style="color:#D4AF37;">⚡ NumPy 1D 百倍極速渦輪</span> ｜ <span style="color:#00F0FF;">🐸 雷老闆大戶前期三大探針</span> ｜ <span style="color:#FFFFFF;">🔥 謝佳穎主控量價 ＆ 林家洋破繭獵手</span>
+            <span style="color:#D4AF37;">⚡ 北極星雙輪(波段+當沖雙棲探針)</span> ｜ <span style="color:#00F0FF;">🐸 雷老闆大戶前期三大探針</span> ｜ <span style="color:#FFFFFF;">🔥 謝佳穎主控量價 ＆ NumPy 百倍渦輪</span>
         </div>
     </div>
     <div class="kaiser-hud-readout">
@@ -1566,12 +1591,14 @@ format_dict = {
     '大盤氣候': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '相對強度(RS)': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
     '主控量態': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
-    '建議股性': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-'
+    '建議股性': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-',
+    '5日平均振幅%': lambda x: f"{float(x):.2f}%" if x is not None and not pd.isna(x) and str(x).strip() not in ['未知', '-', 'None', ''] else '-',
+    '作戰模式與當沖適性': lambda x: str(x) if x is not None and not pd.isna(x) and str(x).strip() != '' else '-'
 }
 
 desired_cols = [
     '行情日期', '名稱', '收盤價', '成交量', '最新形態', '進場策略指引', '推薦分數',
-    '主控量態', '建議股性',
+    '主控量態', '建議股性', '5日平均振幅%', '作戰模式與當沖適性',
     '波段主升位階', '季線5日斜率',
     '三大法人狀態', '外資買賣(張)', '投信買賣(張)', '外資持股(張)', '外資持股率%',
     '投信波段累積鎖碼張數（近 60 日推估）',
@@ -1582,7 +1609,8 @@ desired_cols = [
 ]
 
 screen_full_cols = [
-    '名稱', '收盤價', '推薦分數', '最新形態', '大戶前期探針', '籌碼純度與連買',
+    '名稱', '收盤價', '推薦分數', '最新形態', '作戰模式與當沖適性', '5日平均振幅%',
+    '大戶前期探針', '籌碼純度與連買',
     '主控量態', '建議股性', '進場策略指引',
     '外資買賣(張)', '投信買賣(張)', '法人5日籌碼狀態', '三大法人狀態',
     '箱型位階%', '箱型結構標籤', '整數關卡狀態', '相對強度(RS)',
@@ -1591,10 +1619,35 @@ screen_full_cols = [
     '外資持股(張)', '外資持股率%', '大盤氣候', '季線之上', '行情日期', '資料來源'
 ]
 
+def normalize_stock_code(code_val, name_val=""):
+    c = str(code_val).strip()
+    if c.endswith(".0"):
+        c = c[:-2]
+    n = str(name_val).strip()
+    is_etf = ("[ETF]" in n) or ("ETF" in n.upper())
+    is_etn = ("[ETN]" in n) or ("ETN" in n.upper())
+    if is_etn:
+        if not c.startswith("02"):
+            c = c.zfill(6)
+        return c
+    if is_etf:
+        if not c.startswith("00"):
+            if len(c) <= 2:
+                c = c.zfill(4)
+            elif len(c) in (3, 4):
+                c = "00" + c
+        return c
+    if c.isdigit() and len(c) < 4:
+        c = c.zfill(4)
+    return c
+
 def prepare_Standard_df(data_list, sort_mode="buy"):
     if not data_list:
         return pd.DataFrame()
     df = pd.DataFrame(data_list)
+    if '代碼' in df.columns:
+        names_col = df['名稱'] if '名稱' in df.columns else [""] * len(df)
+        df['代碼'] = [normalize_stock_code(c, n) for c, n in zip(df['代碼'], names_col)]
     if '投信持股(張)' in df.columns and '投信波段累積鎖碼張數（近 60 日推估）' not in df.columns:
         df['投信波段累積鎖碼張數（近 60 日推估）'] = df['投信持股(張)'].replace('官方未公開*', '0')
     if '推薦分數' in df.columns:
@@ -1615,11 +1668,14 @@ def prepare_Standard_df(data_list, sort_mode="buy"):
 
     df = df.drop(columns=['_score_num', '_vol_num'], errors='ignore')
     if '代碼' in df.columns:
+        df = df.drop_duplicates(subset=['代碼'], keep='first')
         df = df.set_index('代碼')
+    if not df.index.is_unique:
+        df = df[~df.index.duplicated(keep='first')]
     df = df.reindex(columns=desired_cols, fill_value='-')
     return df
 
-def apply_quick_filters(df, search_kw, hide_etf, only_high_score, only_breakout, only_probe, only_inst_lock):
+def apply_quick_filters(df, search_kw, hide_etf, only_high_score, only_breakout, only_probe, only_inst_lock, only_daytrade=False):
     if df.empty:
         return df
     out = df.copy()
@@ -1640,12 +1696,19 @@ def apply_quick_filters(df, search_kw, hide_etf, only_high_score, only_breakout,
     if only_inst_lock:
         inst_str = out['籌碼純度與連買'].astype(str) + " " + out['法人5日籌碼狀態'].astype(str) + " " + out['三大法人狀態'].astype(str)
         out = out[inst_str.str.contains('💎|實質鎖碼|土洋合擊|投信鎖碼', na=False)]
+    if only_daytrade:
+        t_mode_str = out['作戰模式與當沖適性'].astype(str) if '作戰模式與當沖適性' in out.columns else pd.Series("", index=out.index)
+        atr_num = pd.to_numeric(out['5日平均振幅%'], errors='coerce').fillna(0.0) if '5日平均振幅%' in out.columns else pd.Series(0.0, index=out.index)
+        mask_dt = t_mode_str.str.contains('☯️|⚡|波段當沖雙棲|當沖高周轉獵靶|良駒波段\+做T池', na=False) | (atr_num >= 3.2)
+        out = out[mask_dt]
     if search_kw and str(search_kw).strip():
         kw = str(search_kw).strip()
+        t_mode_col = out['作戰模式與當沖適性'].astype(str) if '作戰模式與當沖適性' in out.columns else ""
         combined = (
             out.index.astype(str) + " " +
             out['名稱'].astype(str) + " " +
             out['最新形態'].astype(str) + " " +
+            t_mode_col + " " +
             out['大戶前期探針'].astype(str) + " " +
             out['籌碼純度與連買'].astype(str) + " " +
             out['建議股性'].astype(str) + " " +
@@ -1686,6 +1749,7 @@ with tab_radar:
             neu_list = current_cache.get("neutral", [])
             probe_cnt = sum(1 for r in buy_list if ('🐸' in str(r.get('大戶前期探針', '')) or '🦅' in str(r.get('大戶前期探針', ''))))
             chrysalis_cnt = sum(1 for r in buy_list if any(k in str(r.get('最新形態', '')) + str(r.get('主控量態', '')) for k in ['大底破繭', '底部糾結', '凹洞量']))
+            dt_cnt = sum(1 for r in buy_list if any(k in str(r.get('作戰模式與當沖適性', '')) for k in ['☯️', '⚡']))
         else:
             single_list = current_cache.get("data", [])
             buy_list = [r for r in single_list if int(r.get('推薦分數', 0)) > 0]
@@ -1693,6 +1757,7 @@ with tab_radar:
             neu_list = [r for r in single_list if r not in buy_list and r not in sell_list]
             probe_cnt = sum(1 for r in single_list if ('🐸' in str(r.get('大戶前期探針', '')) or '🦅' in str(r.get('大戶前期探針', ''))))
             chrysalis_cnt = sum(1 for r in single_list if any(k in str(r.get('最新形態', '')) + str(r.get('主控量態', '')) for k in ['大底破繭', '底部糾結', '凹洞量']))
+            dt_cnt = sum(1 for r in single_list if any(k in str(r.get('作戰模式與當沖適性', '')) for k in ['☯️', '⚡']))
 
         failed_cnt = len(current_cache.get("failed_logs", []))
 
@@ -1721,7 +1786,7 @@ with tab_radar:
             <div class="telemetry-cell telemetry-cell-3">
                 <div class="telemetry-label">📊 多空信號與探針亮點</div>
                 <div class="telemetry-val"><span style="color:#D4AF37;">買進 {len(buy_list)}</span> ｜ <span style="color:#C084FC;">警戒 {len(sell_list)}</span> ｜ <span style="color:#CBD5E1;">觀望 {len(neu_list)}</span></div>
-                <div class="telemetry-meta">👑 破繭/凹洞：<b style="color:#D4AF37;">{chrysalis_cnt} 檔</b> ｜ 🐸 探針：<b style="color:#00F0FF;">{probe_cnt} 檔</b></div>
+                <div class="telemetry-meta">👑 破繭/凹洞：<b style="color:#D4AF37;">{chrysalis_cnt} 檔</b> ｜ 🐸 探針：<b style="color:#00F0FF;">{probe_cnt} 檔</b> ｜ ⚡ 雙棲/當沖：<b style="color:#E5C158;">{dt_cnt} 檔</b></div>
             </div>
             <div class="telemetry-cell telemetry-cell-4">
                 <div class="telemetry-label">🏛️ 評分引擎與完整性</div>
@@ -1772,9 +1837,9 @@ with tab_radar:
                     st.rerun()
 
         # --- Row 3 & Row 4: 精悍 32px 快篩晶片列 ＋ 完美比例「搜尋框＋✕ 清除＋三顆下載 CSV 鈕」 ---
-        fc1, fc2, fc3, fc4, fc5 = st.columns(5)
+        fc1, fc2, fc3, fc4, fc5, fc6 = st.columns(6)
         with fc1:
-            hide_etf = st.checkbox("🚫 排除 ETF/ETN", value=False)
+            only_daytrade = st.checkbox("⚡ 當沖/雙棲獵靶", value=False)
         with fc2:
             only_high_score = st.checkbox("🔥 高分 ≥ 85分", value=False)
         with fc3:
@@ -1783,6 +1848,8 @@ with tab_radar:
             only_probe = st.checkbox("🐸 溫水/換手承接", value=False)
         with fc5:
             only_inst_lock = st.checkbox("💎 法人波段連買", value=False)
+        with fc6:
+            hide_etf = st.checkbox("🚫 排除 ETF/ETN", value=False)
 
         if current_cache["type"] == "split":
             s_in_col, s_clr_col, dl_c1, dl_c2, dl_c3 = st.columns([1.55, 0.68, 1.05, 1.05, 1.05])
@@ -1852,7 +1919,7 @@ with tab_radar:
             if df_source.empty:
                 st.info(empty_msg)
                 return
-            df_filtered = apply_quick_filters(df_source, search_kw, hide_etf, only_high_score, only_breakout, only_probe, only_inst_lock)
+            df_filtered = apply_quick_filters(df_source, search_kw, hide_etf, only_high_score, only_breakout, only_probe, only_inst_lock, only_daytrade)
             st.markdown(
                 f"<div class='table-header-bar'>"
                 f"<div><b style='color:#FFFFFF; font-size:0.98rem;'>{title_label}</b></div>"
@@ -1863,8 +1930,12 @@ with tab_radar:
             if df_filtered.empty:
                 st.warning("🔍 目前篩選條件下無符合標的，請點擊搜尋框旁「✕ 清除」或放寬快篩勾選。")
                 return
-            cols_to_show = [c for c in screen_full_cols if c in df_filtered.columns]
-            df_display = df_filtered[cols_to_show]
+            cols_to_show = list(dict.fromkeys([c for c in screen_full_cols if c in df_filtered.columns]))
+            df_display = df_filtered[cols_to_show].copy()
+            if not df_display.index.is_unique:
+                df_display = df_display[~df_display.index.duplicated(keep='first')]
+            if not df_display.columns.is_unique:
+                df_display = df_display.loc[:, ~df_display.columns.duplicated(keep='first')]
             styled_df = df_display.style.format(format_dict).apply(highlight_signals, axis=1)
             st.dataframe(styled_df, width="stretch", height=640)
 
@@ -2018,6 +2089,16 @@ with tab_manual:
                     <td style="padding: 9px; border: 1px solid #202A44; color: #CBD5E1;">洗盤浮額見底訊號 (+25分)，09:30~10:15 確認止穩承接</td>
                 </tr>
                 <tr>
+                    <td style="padding: 9px; border: 1px solid #202A44; color: #D4AF37; font-weight: bold;">☯️ 波段當沖雙棲</td>
+                    <td style="padding: 9px; border: 1px solid #202A44; color: #FFFFFF;">推薦分數 &ge;75、5日均量 &ge;2,500張、5日平均振幅 &ge;3.2% (或今日 &ge;3.5%) 且尾盤強勢</td>
+                    <td style="padding: 9px; border: 1px solid #202A44; color: #CBD5E1;">波段與當沖雙棲首選！09:15站穩紫線VWAP買2張（先鋒跳2~4檔鎖利+收割抱紫線）</td>
+                </tr>
+                <tr>
+                    <td style="padding: 9px; border: 1px solid #202A44; color: #00F0FF; font-weight: bold;">⚡ 當沖高周轉獵靶</td>
+                    <td style="padding: 9px; border: 1px solid #202A44; color: #FFFFFF;">5日均幅 &ge;3.5% (或今日 &ge;3.8%)、放量 &ge;1.20x 且流動性充沛（含高箱型波段封頂股）</td>
+                    <td style="padding: 9px; border: 1px solid #202A44; color: #CBD5E1;">不留倉過夜！專供盤中突破或回測守穩紫線 VWAP 日內 T+0 賺取日薪價差，13:20 必平</td>
+                </tr>
+                <tr>
                     <td style="padding: 9px; border: 1px solid #202A44; color: #C084FC; font-weight: bold;">⚠️ 疑似隔日沖外資點火</td>
                     <td style="padding: 9px; border: 1px solid #202A44; color: #FFFFFF;">單日急漲 &ge;6.5% 外資暴買，但前4日外資賣超/無買盤且無投信波段保護</td>
                     <td style="padding: 9px; border: 1px solid #202A44; color: #CBD5E1;">強制封頂 85 分踢出 TOP 3！次日早盤嚴禁追高，防隔日沖倒貨</td>
@@ -2046,8 +2127,15 @@ with tab_disclaimer:
     </div>
 
     <div class="feature-card" style="border-top-color: #D4AF37;">
-        <h3>📜 系統版本演進日誌 (Changelog v10.0 ~ v12.0)</h3>
+        <h3>📜 系統版本演進日誌 (Changelog v10.0 ~ v12.1)</h3>
         <ul style="color: #CBD5E1; line-height: 1.75; font-size: 0.93rem;">
+            <li><b style="color:#00F0FF;">⚡ v12.1 北極星雙輪驅動・波段當沖雙棲探針旗艦版 (2026-11-06)</b>：
+                <ul>
+                    <li>新增向量化 <code>5日平均振幅% (ATR_5D_Pct)</code>、<code>當日振幅% (Intraday_Range_Pct)</code> 與 <code>⚡ 北極星當沖與雙棲適性探針 (DayTrade_Suitability_Probe)</code>，將匯出與戰情室報表由 32 欄擴充為 <b>34 欄</b>。</li>
+                    <li>自動識別四大實戰模式：<code>☯️ 波段當沖雙棲</code>（攻守兼備）、<code>⚡ 當沖高周轉獵靶</code>（高箱型封頂股日內活水再利用）、<code>🛡️ 良駒波段+做T池</code>（破底翻做T降成本）與 <code>🌊 波段溫水潛伏</code>。</li>
+                    <li>快篩列升級為 6 顆高奢晶片，新增「<code>⚡ 當沖/雙棲獵靶</code>」一鍵過濾，並於進場策略指引自動鑲嵌「09:15 站穩紫線 VWAP 1+1 子母雙單戰術」。</li>
+                </ul>
+            </li>
             <li><b style="color:#D4AF37;">👑 v12.0 深藍黑金與銀光高奢旗艦版 (2026-11-06)</b>：
                 <ul>
                     <li>導入深藍、黑藍、靛藍基底與金銀雙金屬相映美學：置頂大橫幅採用「黑藍 ➔ 深海軍藍 ➔ 午夜靛藍 ➔ 暗奢金」118° 流動漸層底色，配 2.5px 亮金外框與金色左冠條。</li>

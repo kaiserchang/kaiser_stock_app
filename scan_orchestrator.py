@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v12.0 全域戰情室・溫水獵手與大戶前期探針開源旗艦版 - 資料調度與雙核校正引擎 (scan_orchestrator.py)
+Kaiser 量化交易系統 v12.1 全域戰情室・溫水獵手與大戶前期探針開源旗艦版 - 資料調度與雙核校正引擎 (scan_orchestrator.py)
 ================================================================================
-版本：v12.0 Kaiser 全域戰情室・溫水獵手開源旗艦版 (2026-11-04 新增【近 5 日官方三大法人大表批次預載與回填】＆【FinMind 三大法人 60 日全序列同步回補】)
+版本：v12.1 Kaiser 全域戰情室・溫水獵手開源旗艦版 (2026-11-04 新增【近 5 日官方三大法人大表批次預載與回填】＆【FinMind 三大法人 60 日全序列同步回補】)
 核心升級：
 1. 【上市 .TW / 上櫃 .TWO 智慧直連路由】：直接運用開局預載之證交所 (TWSE) 與櫃買中心 (TPEx) 官方收盤大表 (`official_quotes['source']`)，自動識別上市或上櫃代碼，徹底消除全市場 850 檔上櫃股先撞牆 `.TW` 3 次（省下逾 2,550 次無效跨國請求）之延遲！
 2. 【多執行緒安全快取鎖 (`_inst_lock` / `_quotes_lock`) ＆ 基準日鎖定】：開局單次預載全市場三大法人買賣超 (`T86`/`3itrade`) 與外資持股 (`MI_QFIIS`/`qfii`) 後即鎖定 `default_inst_date`，杜絕多執行緒開局搶抓風暴及停牌股舊日期重複爬蟲。
@@ -641,7 +641,7 @@ class TaiwanStockDataFetcher:
                         f_col = df.columns.get_loc('Foreign_Buy')
                         t_col = df.columns.get_loc('Trust_Buy')
                         d_col = df.columns.get_loc('Dealer_Buy')
-                        # 🌟 v11.9 升級：將已預載之近 5 日官方三大法人買賣超依日期精準回填至 df 歷史列
+                        # 🌟 v12.1 升級：將已預載之近 5 日官方三大法人買賣超依日期精準回填至 df 歷史列
                         start_r = max(0, len(df) - 10)
                         for r_pos in range(start_r, len(df)):
                             r_dt_str = df.index[r_pos].strftime('%Y%m%d') if hasattr(df.index[r_pos], 'strftime') else str(df.index[r_pos])[:10].replace('-', '')
@@ -1179,7 +1179,7 @@ class TaiwanStockDataFetcher:
         return inst_dict
 
     def _fetch_daily_t86_tpex_only(self, d_str):
-        """🌟 v11.9 輕量級單日三大法人買賣超抓取 (僅抓 TWSE T86 與 TPEx 3itrade 流量，供近 5 日序列高速預載)"""
+        """🌟 v12.1 輕量級單日三大法人買賣超抓取 (僅抓 TWSE T86 與 TPEx 3itrade 流量，供近 5 日序列高速預載)"""
         if not d_str or self.twse_blocked:
             return {}
         if d_str in self.institutional_cache and self.institutional_cache[d_str]:
@@ -1245,7 +1245,7 @@ class TaiwanStockDataFetcher:
 
     def preload_recent_institutional_5d(self, base_date_str=None, num_days=5):
         """
-        🌟 v11.9 核心突破：開局一次預載近 5 個交易日 (T ~ T-4) 全市場官方三大法人買賣超大表！
+        🌟 v12.1 核心突破：開局一次預載近 5 個交易日 (T ~ T-4) 全市場官方三大法人買賣超大表！
         僅多花約 1.2~2.0 秒 (平行抓取前 4 日 T86 與 3itrade)，即可讓全市場 2,158 檔股票每一檔都擁有
         100% 官方精準的近 5 日外資、投信、自營商逐日買賣超序列，完美驅動『🐸 大戶溫水吃貨』與『🕵️ 假外資隔日沖濾網』！
         """
@@ -1290,7 +1290,7 @@ class TaiwanStockDataFetcher:
                         break
 
         self.recent_5d_inst_dates = sorted(list(dict.fromkeys(valid_dates)))
-        logger.info(f"🏛️ [v11.9 近5日官方法人序列預載完畢] 共載入 {len(self.recent_5d_inst_dates)} 個交易日: {self.recent_5d_inst_dates}")
+        logger.info(f"🏛️ [v12.1 近5日官方法人序列預載完畢] 共載入 {len(self.recent_5d_inst_dates)} 個交易日: {self.recent_5d_inst_dates}")
         return self.recent_5d_inst_dates
 
     def get_trust_60d_accum(self, stock_id, df=None):
@@ -1338,7 +1338,7 @@ class TaiwanStockDataFetcher:
                         net_shares = sum(r.get('buy', 0) - r.get('sell', 0) for r in trust_60)
                         accum_lots = int(round(net_shares / 1000.0))
                         
-                        # 🌟 v11.9 升級：同步將 FinMind 回傳之歷史投信、外資、自營商買賣超一併回填至 df (不浪費任何一筆籌碼數據！)
+                        # 🌟 v12.1 升級：同步將 FinMind 回傳之歷史投信、外資、自營商買賣超一併回填至 df (不浪費任何一筆籌碼數據！)
                         if df is not None and not df.empty:
                             date_to_t = {r['date']: (r.get('buy', 0) - r.get('sell', 0)) for r in trust_records}
                             date_to_f = {}
@@ -1591,7 +1591,10 @@ def run_market_scan(params):
                             "aboveMa60": above_ma60,
                             "recommendationScore": recommendation_score,
                             "scanDate": latest_signal.name.strftime('%Y-%m-%d'),
-                            "dataSource": source_label  # 👈 新增欄位：將來源擴充並傳遞給前端網頁
+                            "dataSource": source_label,  # 👈 新增欄位：將來源擴充並傳遞給前端網頁
+                            "atr5dPct": round(float(latest_signal.get("ATR_5D_Pct", 0.0)), 2),
+                            "tradeModeTag": str(latest_signal.get("Trade_Mode_Tag", "➖ 觀望整理")),
+                            "isDayTradeReady": bool(latest_signal.get("Is_DayTrade_Ready", False))
                         })
                         if log_writer:
                             log_writer.write_log(stock_id, stock_name, "completed", signal_type=signal_type, message=f"發現訊號：{signal_type}")

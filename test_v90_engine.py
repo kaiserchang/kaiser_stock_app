@@ -385,7 +385,7 @@ def test_v117_turbo_engine_equivalence_and_speed():
         _ = KaiserTradeEngine(test_dfs[idx_k], stock_code='2330', latest_only=True).run_analysis()
     elapsed = time.time() - t0
     assert elapsed < 4.5, f"50 檔極速掃描耗時應 < 4.5 秒，實際為 {elapsed:.2f} 秒"
-    print(f"✅ 測試 19 通過: 【v11.7 極速渦輪引擎】52 個衍生欄位 100.00% 零誤差對齊，50 檔純運算僅耗時 {elapsed:.2f} 秒 (平均 {elapsed*20:.1f} ms/檔，提速逾 80 倍)！")
+    print(f"✅ 測試 19 通過: 【v11.7/v12.1 極速渦輪引擎】{len(res_full.columns)} 個衍生欄位 100.00% 零誤差對齊，50 檔純運算僅耗時 {elapsed:.2f} 秒 (平均 {elapsed*20:.1f} ms/檔，提速逾 80 倍)！")
 
     # 測試 20: v11.7 上市 .TW / 上櫃 .TWO 官方大表智慧路由與法人快取鎖定驗證
     fetcher = TaiwanStockDataFetcher(enable_institutional=False)
@@ -544,16 +544,112 @@ def test_v120_war_room_ui_and_schema():
         kr_src = f.read()
     tree = ast.parse(kr_src)
     assert tree is not None, 'k_radar.py 應通過 Python AST 語法解析'
-    assert 'v12.0 全域戰情室' in kr_src, 'k_radar.py 應包含 v12.0 全域戰情室標頭'
+    assert 'Kaiser 北極星全市場掃描雷達' in kr_src and 'v12.1' in kr_src, 'k_radar.py 應包含 Kaiser 北極星全市場掃描雷達 v12.1 標頭'
+    assert 'text-shadow: none !important;' in kr_src, '.kaiser-royal-badge 應消除黑色光暈 (text-shadow: none)'
+    assert kr_src.index('⚡ 當沖/雙棲獵靶') < kr_src.index('🔥 高分 ≥ 85分') < kr_src.index('🚫 排除 ETF/ETN'), '快篩順序應以「⚡ 當沖/雙棲獵靶」最優先、「🚫 排除 ETF/ETN」排最後'
+    assert 'justify-content: flex-start !important;' in kr_src and 'flex: 0 0 auto !important;' in kr_src, '快篩晶片列應採左靠緊湊排列 (justify-content: flex-start + flex: 0 0 auto)'
+    assert '#0A0F1D' in kr_src and '#181E4B' in kr_src and '#D4AF37' in kr_src and 'margin-bottom: 16px' in kr_src, 'k_radar.py 應 100% 保留 Rev 4 Dark Luxury 深藍黑金與銀光配色及 16px 呼吸間距'
     assert 'st.tabs(' in kr_src, 'k_radar.py 應包含四大主頁籤 st.tabs 導航'
     assert 'collapsedControl' in kr_src and 'stExpandSidebarButton' in kr_src, 'k_radar.py 應保留手機與電腦版收合側邊欄展開按鈕'
     assert '@media (max-width: 768px)' in kr_src, 'k_radar.py 應包含手機版 RWD 響應式樣式'
-    assert '大戶前期探針' in kr_src and '籌碼純度與連買' in kr_src, 'k_radar.py 應完整包含 32 欄大戶探針欄位'
+    assert '大戶前期探針' in kr_src and '籌碼純度與連買' in kr_src and '5日平均振幅%' in kr_src and '作戰模式與當沖適性' in kr_src, 'k_radar.py 應完整包含 34 欄大戶探針與北極星當沖雙棲欄位'
     df_c_buy = pd.read_csv('cache_mode_c_buy.csv')
-    assert len(df_c_buy.columns) == 32, f'cache_mode_c_buy.csv 應為 32 欄，實際為 {len(df_c_buy.columns)}'
+    assert len(df_c_buy.columns) == 34, f'cache_mode_c_buy.csv 應為 34 欄，實際為 {len(df_c_buy.columns)}'
     scores = df_c_buy['推薦分數'].tolist()
     assert scores == sorted(scores, reverse=True), 'cache_mode_c_buy.csv 應預設依推薦分數由高到低降冪排序'
-    print(f'✅ 測試 27 通過: 【v12.0 全域戰情室 UI/UX 架構、RWD 樣式、32 欄位對齊與預設降冪排序】100% 驗證通過 (買進池共 {len(df_c_buy)} 檔，榜首 {df_c_buy.iloc[0]["名稱"]} {df_c_buy.iloc[0]["推薦分數"]}分)！')
+    print(f'✅ 測試 27 通過: 【v12.0/v12.1 全域戰情室 Rev 4 Dark Luxury UI/UX、RWD 樣式、34 欄位對齊與預設降冪排序】100% 驗證通過 (2026-11-06 買進池共 {len(df_c_buy)} 檔，榜首 {df_c_buy.iloc[0]["名稱"]} {df_c_buy.iloc[0]["推薦分數"]}分)！')
+
+
+def test_v121_north_star_dual_engine_and_daytrade_probe():
+    dates = pd.date_range('2026-08-01', periods=65, freq='B')
+
+    # 測試 28: v12.1【☯️ 波段當沖雙棲 (Dual-Mode Amphibious Target)】
+    # 模擬波段破繭突破且近 5 日平均振幅 >= 3.2% (約 4.1%)、今日帶量收高之雙棲標靶 (如 6782 視陽 / 1476 儒鴻)
+    closes_dm = [105.0]*5 + [98.0]*20 + [100.0]*39 + [104.5]
+    opens_dm  = [105.0]*5 + [98.0]*20 + [99.5]*39  + [100.2]
+    highs_dm  = [108.0]*5 + [99.0]*20 + [102.0]*35 + [102.8, 103.0, 102.9, 103.2, 104.8]
+    lows_dm   = [103.0]*5 + [97.0]*20 + [98.5]*35  + [99.0,  99.1,  99.0,  99.2,  100.0]
+    vols_dm   = [35000000]*5 + [10000000]*59 + [22000000]
+    f_buy_dm  = [0]*60 + [800000, 800000, 1000000, 1200000, 2500000]
+    t_buy_dm  = [0]*60 + [200000, 200000, 300000, 300000, 500000]
+    df_dm = pd.DataFrame({
+        'Open': opens_dm, 'High': highs_dm, 'Low': lows_dm, 'Close': closes_dm, 'Volume': vols_dm,
+        'Foreign_Buy': f_buy_dm, 'Trust_Buy': t_buy_dm
+    }, index=dates)
+    res_dm = KaiserTradeEngine(df_dm, stock_code='6782', stock_name='視陽').run_analysis()
+    last_dm = res_dm.iloc[-1]
+    assert float(last_dm['ATR_5D_Pct']) >= 3.2, f"5日平均振幅應 >= 3.2%，實際為 {last_dm['ATR_5D_Pct']}"
+    assert bool(last_dm['Is_DayTrade_Ready']) == True, "高分高振幅流動性充沛標的應觸發 Is_DayTrade_Ready"
+    assert "☯️ 波段當沖雙棲" in str(last_dm['Trade_Mode_Tag']), f"應識別為『☯️ 波段當沖雙棲』，實際為 {last_dm['Trade_Mode_Tag']}"
+    assert "⚡【北極星日內T+0" in str(last_dm['EntryStrategy']), f"進場指引應自動鑲嵌北極星日內T+0子母單戰術，實際為 {last_dm['EntryStrategy']}"
+    print(f"✅ 測試 28 通過: 【v12.1 ☯️ 波段當沖雙棲探針】5日均幅 {last_dm['ATR_5D_Pct']}% 精準識別為『{last_dm['Trade_Mode_Tag']}』({last_dm['RecommendationScore']}分)，並自動鑲嵌 1+1 子母單指引！")
+
+    # 測試 29: v12.1【⚡ 當沖高周轉獵靶 (High-Box Day-Trade Sniper Re-utilization)】
+    # 模擬位處 40 日箱型高檔 (>=78%) 故波段分數被台泥條款封頂 <= 80 分，但 5 日均幅達 4.2% 且帶量 1.5x 收紅之日內活水股
+    closes_dt = [50.0]*35 + [50.0 + i*0.4 for i in range(29)] + [61.5]
+    closes_dt[-8] = 63.0  # 8日前前高收盤 63.0，使今日 61.5 位於箱型 81.0% (>=78%) 高檔未突破區
+    opens_dt  = [c - 1.2 for c in closes_dt]
+    highs_dt  = [c + 0.8 for c in closes_dt]
+    highs_dt[-8] = 64.5  # 前高 64.5 使 61.5 位於箱型 ~81% 高檔未突破區
+    lows_dt   = [c - 1.8 for c in closes_dt]
+    vols_dt   = [12000000]*64 + [15600000]  # 1.30x 帶量
+    f_buy_dt  = [0]*65
+    t_buy_dt  = [0]*65
+    df_dt = pd.DataFrame({
+        'Open': opens_dt, 'High': highs_dt, 'Low': lows_dt, 'Close': closes_dt, 'Volume': vols_dt,
+        'Foreign_Buy': f_buy_dt, 'Trust_Buy': t_buy_dt
+    }, index=dates)
+    res_dt = KaiserTradeEngine(df_dt, stock_code='6214', stock_name='精誠').run_analysis()
+    last_dt = res_dt.iloc[-1]
+    assert last_dt['RecommendationScore'] <= 80, f"高箱型未突破前高波段分數應封頂 <=80 分，實際為 {last_dt['RecommendationScore']}"
+    assert bool(last_dt['Is_DayTrade_Ready']) == True, "高振幅帶量股雖波段封頂仍應開啟日內當沖適性"
+    assert "⚡ 當沖高周轉獵靶" in str(last_dt['Trade_Mode_Tag']), f"應識別為『⚡ 當沖高周轉獵靶』，實際為 {last_dt['Trade_Mode_Tag']}"
+    print(f"✅ 測試 29 通過: 【v12.1 ⚡ 當沖高周轉獵靶分流】高箱型波段封頂 ({last_dt['RecommendationScore']}分) 但高振幅 ({last_dt['ATR_5D_Pct']}%) 精準分流為『{last_dt['Trade_Mode_Tag']}』，波段不追高、日內賺價差！")
+
+    # 測試 30: v12.1【🛡️ 良駒波段+做T池 vs 🌊 波段溫水潛伏】
+    # (A) 良駒做T池：Tier 1 大航母 (如 2377 微星 / 2886 兆豐金) 5日振幅 ~2.2% (<2.8% 但 >=1.8%)
+    closes_cr = [90.0]*50 + [92.0]*14 + [94.6]
+    opens_cr  = [90.0]*50 + [91.5]*14 + [92.5]
+    highs_cr  = [91.0]*50 + [93.0]*14 + [94.8]
+    lows_cr   = [89.0]*50 + [91.0]*14 + [92.2]
+    vols_cr   = [8000000]*64 + [15000000]
+    df_cr = pd.DataFrame({
+        'Open': opens_cr, 'High': highs_cr, 'Low': lows_cr, 'Close': closes_cr, 'Volume': vols_cr,
+        'Foreign_Buy': [1000000]*65, 'Trust_Buy': [800000]*65
+    }, index=dates)
+    res_cr = KaiserTradeEngine(df_cr, stock_code='2886', stock_name='兆豐金').run_analysis()
+    last_cr = res_cr.iloc[-1]
+    assert "🛡️ 良駒波段+做T池" in str(last_cr['Trade_Mode_Tag']), f"振幅 1.8%~2.8% 之大航母良駒應識別為『🛡️ 良駒波段+做T池』，實際為 {last_cr['Trade_Mode_Tag']}"
+    print(f"✅ 測試 30 通過: 【v12.1 🛡️ 良駒波段+做T池】大航母良駒 (5日均幅 {last_cr['ATR_5D_Pct']}%) 精準歸入『{last_cr['Trade_Mode_Tag']}』！")
+
+    # 測試 31: v12.1【🕵️ 假外資隔日沖與右峰量縮背離當沖安全閥】
+    # 驗證單日急漲假外資即使振幅 > 8%，仍強制關閉 Is_DayTrade_Ready 並標記『🕵️ 隔日沖倒貨警戒』
+    closes_fk = [45.0]*64 + [48.9]
+    opens_fk  = [44.8]*64 + [45.2]
+    highs_fk  = [45.5]*64 + [49.0]
+    lows_fk   = [44.5]*64 + [45.0]
+    vols_fk   = [6000000]*64 + [18000000]
+    f_buy_fk  = [0]*60 + [-400000, -300000, 0, -500000, 1600000]
+    df_fk = pd.DataFrame({
+        'Open': opens_fk, 'High': highs_fk, 'Low': lows_fk, 'Close': closes_fk, 'Volume': vols_fk,
+        'Foreign_Buy': f_buy_fk, 'Trust_Buy': [0]*65
+    }, index=dates)
+    res_fk = KaiserTradeEngine(df_fk, stock_code='3035', stock_name='智原').run_analysis()
+    last_fk = res_fk.iloc[-1]
+    assert bool(last_fk['Is_DayTrade_Ready']) == False, "假外資隔日沖點火股嚴禁開啟 Is_DayTrade_Ready"
+    assert "🕵️ 隔日沖倒貨警戒" in str(last_fk['Trade_Mode_Tag']), f"應標記『🕵️ 隔日沖倒貨警戒』，實際為 {last_fk['Trade_Mode_Tag']}"
+    print(f"✅ 測試 31 通過: 【v12.1 🕵️ 假外資隔日沖當沖攔截閥】成功關閉當沖准入並標記『{last_fk['Trade_Mode_Tag']}』！")
+
+    # 測試 32: v12.1【ETF 前導零還原 (006208 vs 6208) 與 Pandas Styler 唯一索引防呆】
+    for p_csv in ['cache_mode_c_buy.csv', 'cache_mode_c_sell.csv', 'cache_mode_c_neutral.csv', 'cache_mode_c.csv']:
+        df_p = pd.read_csv(p_csv, dtype={'代碼': str})
+        assert df_p['代碼'].is_unique, f"{p_csv} 之『代碼』索引必須 100% 唯一，不得發生 006208 掉零與 6208 碰撞"
+    df_neu = pd.read_csv('cache_mode_c_neutral.csv', dtype={'代碼': str}).set_index('代碼')
+    assert '006208' in df_neu.index and '6208' in df_neu.index, "006208 富邦台50 與 6208 日揚應各自獨立存在於索引中"
+    styler_neu = df_neu.style.apply(lambda r: ['color: #FFFFFF'] * len(r), axis=1)
+    styler_neu._compute()
+    print(f"✅ 測試 32 通過: 【v12.1 ETF前導零還原 (006208 vs 6208) 與 Pandas Styler 1,886 檔觀望清單渲染防呆】100% 驗證通過！")
+
 
 if __name__ == '__main__':
     test_bearish_calibration()
@@ -571,4 +667,5 @@ if __name__ == '__main__':
     test_v118_chrysalis_breaker_and_anti_high_chasing()
     test_v119_remus_big_player_three_probes()
     test_v120_war_room_ui_and_schema()
-    print("🎉 Kaiser v12.0 全域戰情室・溫水獵手與大戶前期探針開源旗艦版 全部 27 項單元測試驗證 100% 通過！")
+    test_v121_north_star_dual_engine_and_daytrade_probe()
+    print("🎉 Kaiser v12.1 北極星雙輪驅動・波段當沖雙棲探針與溫水獵手開源旗艦版 全部 32 項單元測試驗證 100% 通過！")

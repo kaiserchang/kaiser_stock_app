@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v12.1 全域戰情室・溫水獵手與大戶前期探針開源旗艦版 - 資料調度與雙核校正引擎 (scan_orchestrator.py)
+Kaiser 量化交易系統 v12.2 全域戰情室・溫水獵手與大戶前期探針開源旗艦版 - 資料調度與雙核校正引擎 (scan_orchestrator.py)
 ================================================================================
 版本：v12.1 Kaiser 全域戰情室・溫水獵手開源旗艦版 (2026-11-04 新增【近 5 日官方三大法人大表批次預載與回填】＆【FinMind 三大法人 60 日全序列同步回補】)
 核心升級：
@@ -12,6 +12,15 @@ Kaiser 量化交易系統 v12.1 全域戰情室・溫水獵手與大戶前期探
 ================================================================================
 """
 import io
+import os
+try:
+    import resource
+    _s_lim, _h_lim = resource.getrlimit(resource.RLIMIT_NOFILE)
+    _t_lim = 10240 if (_h_lim == resource.RLIM_INFINITY or _h_lim >= 10240) else _h_lim
+    if _s_lim < _t_lim:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (_t_lim, _h_lim))
+except Exception:
+    pass
 import csv
 import threading
 from requests.adapters import HTTPAdapter
@@ -67,6 +76,13 @@ class TaiwanStockDataFetcher:
             logger.info("三大法人模組已手動關閉：啟動純技術面極速掃描模式 (完全跳過 TWSE/TPEx/FinMind 查詢)")
         else:
             self._probe_twse_status()
+
+    def close_sessions(self):
+        try:
+            if getattr(self, 'http_session', None) is not None:
+                self.http_session.close()
+        except Exception:
+            pass
 
     def _probe_twse_status(self):
         """

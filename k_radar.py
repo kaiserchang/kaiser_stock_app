@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 全市場掃描雷達 v12.1 全域戰情室・北極星雙輪驅動與溫水獵手開源旗艦版 (k_radar.py)
+Kaiser 全市場掃描雷達 v12.2 全域戰情室・北極星雙輪驅動、主流破底翻與子母單專武開源旗艦版 (k_radar.py)
 (Kaiser Full-Market Scanner Radar v12.0 Deep Indigo Navy & Gold/Silver War Room UI/UX Flagship)
 ================================================================================
 版本：v12.1 北極星雙輪驅動・深邃靛藍黑金與銀光高奢旗艦版 (2026-11-06 v12.0全戰情室UI + v12.1當沖雙棲探針定版)
@@ -24,18 +24,27 @@ from datetime import datetime, timedelta
 import zoneinfo
 import json
 import os
+import gc
 import time
 import random
+try:
+    import resource
+    _s_lim, _h_lim = resource.getrlimit(resource.RLIMIT_NOFILE)
+    _t_lim = 10240 if (_h_lim == resource.RLIM_INFINITY or _h_lim >= 10240) else _h_lim
+    if _s_lim < _t_lim:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (_t_lim, _h_lim))
+except Exception:
+    pass
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from analysis_engine import LinJiaYangEngine
+from analysis_engine import LinJiaYangEngine, normalize_tw_code
 from scan_orchestrator import TaiwanStockDataFetcher
 
 # ==========================================
 # 1. 系統設定與存檔設定
 # ==========================================
 st.set_page_config(
-    page_title="Kaiser 北極星全市場掃描雷達 v12.1｜北極星雙輪驅動・溫水獵手與大戶探針開源旗艦版",
+    page_title="Kaiser 北極星全市場掃描雷達 v12.2｜北極星雙輪驅動・主流破底翻與子母單專武開源旗艦版",
     page_icon="📡",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -124,6 +133,8 @@ def get_formatted_signal(score, signal, above_ma60):
         return "➖ 無明顯型態"
     elif signal == '大底破繭 (長期整理突破)':
         return "👑 大底破繭 (長期整理突破)"
+    elif signal == '破底翻強攻 (主流轉折起漲)':
+        return "🔥 破底翻強攻 (主流轉折起漲)"
     elif signal == '底部糾結蓄勢 (準備突破)':
         return "🌱 底部糾結蓄勢 (準備突破)"
     elif signal == '挑戰前高 (上方具歷史套牢反壓)':
@@ -1015,7 +1026,7 @@ def highlight_signals(row):
         color = '#00F0FF'
     elif "🐸" in probe or "🦅" in probe:
         color = '#00F0FF'
-    elif "順勢強攻" in status or "扭轉突破" in status:
+    elif "順勢強攻" in status or "扭轉突破" in status or "破底翻強攻" in status:
         color = '#38BDF8'
     elif "主升段多頭排列" in status:
         color = '#E5C158'
@@ -1059,7 +1070,10 @@ def get_market_regime():
         ma60 = float(latest['MA60'])
         pct = float(((close - prev_close) / prev_close) * 100)
 
-        if close < ma20 or pct <= -1.0:
+        if pct >= 1.5 and close < ma20:
+            status = "BULL_NORMAL"
+            msg = f"加權指數強彈收 {close:,.1f}點 (大漲 {pct:+.2f}%)，展開破底翻強勢反攻！資金高度集中權值電子與土洋連買破底翻主流股，嚴防防禦牛皮股遭吸星大法抽水！"
+        elif close < ma20 or pct <= -1.0:
             status = "BEAR_DEFENSE"
             cond_desc = f"實體跌破 20MA月線 ({ma20:,.1f}點)" if close < ma20 else f"單日跌幅達 {pct:.2f}%"
             msg = f"加權指數收 {close:,.1f}點 (漲跌 {pct:+.2f}%)，{cond_desc}。建議提高防禦意識、控管持股成數並嚴守停損紀律，切忌盲目追高；優先鎖定逆勢抗跌與大戶溫水吸籌良駒！"
@@ -1094,8 +1108,8 @@ with st.sidebar:
     st.markdown("""
     <div style="background: linear-gradient(135deg, #16203D 0%, #0E1629 52%, #2E2209 100%); border: 1.5px solid #D4AF37; border-radius: 11px; padding: 9px 12px; margin-top: 0px; margin-bottom: 14px; text-align: center; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7), 0 0 14px rgba(212, 175, 55, 0.25);">
         <div style="font-size: 0.68rem; color: #94A3B8; font-weight: 800; letter-spacing: 1.2px;">DARK LUXURY WAR ROOM</div>
-        <div style="font-size: 1.08rem; color: #FFFFFF; font-weight: 900; margin: 2px 0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);"><span style="color:#D4AF37;">👑 Kaiser</span> v12.1 旗艦版</div>
-        <div style="font-size: 0.72rem; color: #CBD5E1; font-weight: 700;">溫水獵手・大戶探針・極速渦輪</div>
+        <div style="font-size: 1.08rem; color: #FFFFFF; font-weight: 900; margin: 2px 0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);"><span style="color:#D4AF37;">👑 Kaiser</span> v12.2 開源旗艦版</div>
+        <div style="font-size: 0.72rem; color: #CBD5E1; font-weight: 700;">主流破底翻・子母單專武・34欄旗艦</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -1440,7 +1454,14 @@ if analyze_btn or resume_btn:
         save_status.empty()
 
         if completed_count == total_stocks and os.path.exists("backup_temp_results.csv"):
-            os.remove("backup_temp_results.csv")
+            try:
+                os.remove("backup_temp_results.csv")
+            except Exception:
+                pass
+
+        if hasattr(fetcher, "close_sessions"):
+            fetcher.close_sessions()
+        gc.collect()
 
         buy_signals.sort(key=lambda x: (int(x.get('推薦分數', 0)), int(x.get('成交量', 0))), reverse=True)
         sell_signals.sort(key=lambda x: (int(x.get('推薦分數', 0)), -int(x.get('成交量', 0))))
@@ -1518,7 +1539,7 @@ st.markdown(f"""
     <div>
         <div class="kaiser-hero-title">
             <span>📡 Kaiser 北極星全市場掃描雷達</span>
-            <span class="kaiser-royal-badge">👑 v12.1 北極星雙輪・溫水獵手開源旗艦版</span>
+            <span class="kaiser-royal-badge">👑 v12.2 北極星雙輪・主流破底翻與子母單專武開源旗艦版</span>
         </div>
         <div class="kaiser-hero-sub">
             <span style="color:#D4AF37;">⚡ 北極星雙輪(波段+當沖雙棲探針)</span> ｜ <span style="color:#00F0FF;">🐸 雷老闆大戶前期三大探針</span> ｜ <span style="color:#FFFFFF;">🔥 謝佳穎主控量價 ＆ NumPy 百倍渦輪</span>
@@ -1675,7 +1696,7 @@ def prepare_Standard_df(data_list, sort_mode="buy"):
     df = df.reindex(columns=desired_cols, fill_value='-')
     return df
 
-def apply_quick_filters(df, search_kw, hide_etf, only_high_score, only_breakout, only_probe, only_inst_lock, only_daytrade=False):
+def apply_quick_filters(df, search_kw, hide_etf, only_high_score, only_breakout, only_probe, only_inst_lock, only_daytrade=False, only_sub_mother=False):
     if df.empty:
         return df
     out = df.copy()
@@ -1689,7 +1710,7 @@ def apply_quick_filters(df, search_kw, hide_etf, only_high_score, only_breakout,
         out = out[scores >= 85]
     if only_breakout:
         sig_str = out['最新形態'].astype(str) + " " + out['主控量態'].astype(str) + " " + out['進場策略指引'].astype(str)
-        out = out[sig_str.str.contains('大底破繭|底部糾結|凹洞量|扭轉突破', na=False)]
+        out = out[sig_str.str.contains('大底破繭|底部糾結|凹洞量|扭轉突破|破底翻強攻', na=False)]
     if only_probe:
         probe_str = out['大戶前期探針'].astype(str)
         out = out[probe_str.str.contains('🐸|🦅|溫水|換手', na=False)]
@@ -1701,6 +1722,12 @@ def apply_quick_filters(df, search_kw, hide_etf, only_high_score, only_breakout,
         atr_num = pd.to_numeric(out['5日平均振幅%'], errors='coerce').fillna(0.0) if '5日平均振幅%' in out.columns else pd.Series(0.0, index=out.index)
         mask_dt = t_mode_str.str.contains('☯️|⚡|波段當沖雙棲|當沖高周轉獵靶|良駒波段\+做T池', na=False) | (atr_num >= 3.2)
         out = out[mask_dt]
+    if only_sub_mother:
+        t_mode_str = out['作戰模式與當沖適性'].astype(str) if '作戰模式與當沖適性' in out.columns else pd.Series("", index=out.index)
+        strat_str = out['進場策略指引'].astype(str) if '進場策略指引' in out.columns else pd.Series("", index=out.index)
+        p_num = pd.to_numeric(out['收盤價'], errors='coerce').fillna(0.0) if '收盤價' in out.columns else pd.Series(0.0, index=out.index)
+        mask_sm = t_mode_str.str.contains('20~60元|子母單專武', na=False) | strat_str.str.contains('20~60元', na=False) | ((p_num >= 15.0) & (p_num <= 65.0) & t_mode_str.str.contains('☯️|⚡', na=False))
+        out = out[mask_sm]
     if search_kw and str(search_kw).strip():
         kw = str(search_kw).strip()
         t_mode_col = out['作戰模式與當沖適性'].astype(str) if '作戰模式與當沖適性' in out.columns else ""
@@ -1836,20 +1863,22 @@ with tab_radar:
                     st.session_state.active_view = "neu"
                     st.rerun()
 
-        # --- Row 3 & Row 4: 精悍 32px 快篩晶片列 ＋ 完美比例「搜尋框＋✕ 清除＋三顆下載 CSV 鈕」 ---
-        fc1, fc2, fc3, fc4, fc5, fc6 = st.columns(6)
+        # --- Row 3 & Row 4: 精悍 32px 快篩晶片列 (含 20~60元子母單專武與破底翻強攻) ＋ 完美比例「搜尋框＋✕ 清除＋三顆下載 CSV 鈕」 ---
+        fc1, fc2, fc3, fc4, fc5, fc6, fc7 = st.columns(7)
         with fc1:
-            only_daytrade = st.checkbox("⚡ 當沖/雙棲獵靶", value=False)
+            only_daytrade = st.checkbox("⚡ 當沖/雙棲獵靶", value=False, help="篩選『☯️ 波段當沖雙棲』與『⚡ 當沖高周轉獵靶』(5日平均振幅≥3.2%且具日內T+0空間)")
         with fc2:
-            only_high_score = st.checkbox("🔥 高分 ≥ 85分", value=False)
+            only_sub_mother = st.checkbox("🎯 20~60元子母單", value=False, help="【v12.2新增】篩選股價20~60元、五檔流動性充沛且適合15萬額度買進3~6張執行『先鋒單鎖利+收割單抱紫線』之子母單專武")
         with fc3:
-            only_breakout = st.checkbox("👑 破繭/糾結/凹量", value=False)
+            only_high_score = st.checkbox("🔥 高分 ≥ 85分", value=False, help="篩選推薦分數 ≥ 85 分之 A 級強勢標的")
         with fc4:
-            only_probe = st.checkbox("🐸 溫水/換手承接", value=False)
+            only_breakout = st.checkbox("👑 破繭/破底翻/凹量", value=False, help="篩選大底破繭首根起漲、主流破底翻強攻、底部糾結蓄勢待發、謝氏凹洞量洗盤止穩")
         with fc5:
-            only_inst_lock = st.checkbox("💎 法人波段連買", value=False)
+            only_probe = st.checkbox("🐸 溫水/換手承接", value=False, help="篩選雷老闆大戶溫水煮青蛙壓價吃貨、洗盤後大戶換手承接")
         with fc6:
-            hide_etf = st.checkbox("🚫 排除 ETF/ETN", value=False)
+            only_inst_lock = st.checkbox("💎 法人波段連買", value=False, help="篩選外資或投信連續買超 ≥ 3 日之真波段鎖碼股")
+        with fc7:
+            hide_etf = st.checkbox("🚫 排除 ETF/ETN", value=False, help="一鍵隱藏 00/02 開頭之 ETF 與 ETN，僅顯示純個股（不影響下方完整 CSV 匯出）")
 
         if current_cache["type"] == "split":
             s_in_col, s_clr_col, dl_c1, dl_c2, dl_c3 = st.columns([1.55, 0.68, 1.05, 1.05, 1.05])
@@ -1919,7 +1948,7 @@ with tab_radar:
             if df_source.empty:
                 st.info(empty_msg)
                 return
-            df_filtered = apply_quick_filters(df_source, search_kw, hide_etf, only_high_score, only_breakout, only_probe, only_inst_lock, only_daytrade)
+            df_filtered = apply_quick_filters(df_source, search_kw, hide_etf, only_high_score, only_breakout, only_probe, only_inst_lock, only_daytrade, only_sub_mother)
             st.markdown(
                 f"<div class='table-header-bar'>"
                 f"<div><b style='color:#FFFFFF; font-size:0.98rem;'>{title_label}</b></div>"

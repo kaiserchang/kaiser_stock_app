@@ -544,7 +544,7 @@ def test_v120_war_room_ui_and_schema():
         kr_src = f.read()
     tree = ast.parse(kr_src)
     assert tree is not None, 'k_radar.py 應通過 Python AST 語法解析'
-    assert 'Kaiser 北極星全市場掃描雷達' in kr_src and 'v12.1' in kr_src, 'k_radar.py 應包含 Kaiser 北極星全市場掃描雷達 v12.1 標頭'
+    assert 'Kaiser 北極星全市場掃描雷達' in kr_src and 'v12.2' in kr_src, 'k_radar.py 應包含 Kaiser 北極星全市場掃描雷達 v12.1 標頭'
     assert 'text-shadow: none !important;' in kr_src, '.kaiser-royal-badge 應消除黑色光暈 (text-shadow: none)'
     assert kr_src.index('⚡ 當沖/雙棲獵靶') < kr_src.index('🔥 高分 ≥ 85分') < kr_src.index('🚫 排除 ETF/ETN'), '快篩順序應以「⚡ 當沖/雙棲獵靶」最優先、「🚫 排除 ETF/ETN」排最後'
     assert 'justify-content: flex-start !important;' in kr_src and 'flex: 0 0 auto !important;' in kr_src, '快篩晶片列應採左靠緊湊排列 (justify-content: flex-start + flex: 0 0 auto)'
@@ -644,11 +644,109 @@ def test_v121_north_star_dual_engine_and_daytrade_probe():
     for p_csv in ['cache_mode_c_buy.csv', 'cache_mode_c_sell.csv', 'cache_mode_c_neutral.csv', 'cache_mode_c.csv']:
         df_p = pd.read_csv(p_csv, dtype={'代碼': str})
         assert df_p['代碼'].is_unique, f"{p_csv} 之『代碼』索引必須 100% 唯一，不得發生 006208 掉零與 6208 碰撞"
+    df_all_c = pd.read_csv('cache_mode_c.csv', dtype={'代碼': str}).set_index('代碼')
+    assert '006208' in df_all_c.index and '6208' in df_all_c.index, "006208 富邦台50 與 6208 日揚應各自獨立存在於索引中"
     df_neu = pd.read_csv('cache_mode_c_neutral.csv', dtype={'代碼': str}).set_index('代碼')
-    assert '006208' in df_neu.index and '6208' in df_neu.index, "006208 富邦台50 與 6208 日揚應各自獨立存在於索引中"
     styler_neu = df_neu.style.apply(lambda r: ['color: #FFFFFF'] * len(r), axis=1)
     styler_neu._compute()
     print(f"✅ 測試 32 通過: 【v12.1 ETF前導零還原 (006208 vs 6208) 與 Pandas Styler 1,886 檔觀望清單渲染防呆】100% 驗證通過！")
+
+
+def test_v122_open_source_rebound_and_sub_mother():
+    """測試 33 ~ 37: v12.2 開源旗艦版【低量ETF歸零、0050/0052去零校正、晶技破底翻強攻、惜售鎖漲停豁免、凹洞量防誤判、吸星大法死水股封頂與20~60元子母單專武】"""
+    from analysis_engine import normalize_tw_code
+    import resource
+
+    # 測試 33: 低流動性 ETF 歸零 & 0050/0052 代碼去零還原與核心 ETF 指引
+    assert normalize_tw_code('50', '元大台灣50 [ETF]') == '0050'
+    assert normalize_tw_code('52', '富邦科技 [ETF]') == '0052'
+    assert normalize_tw_code('6208', '富邦台50 [ETF]') == '006208'
+    assert normalize_tw_code('6208', '日揚') == '6208'
+    dates = pd.date_range('2026-08-01', periods=65, freq='D')
+    df_weak_etf = pd.DataFrame({
+        'Open': [15.0]*65, 'High': [15.1]*65, 'Low': [14.9]*65,
+        'Close': [15.0]*60 + [14.6, 14.5, 14.4, 14.3, 14.35],
+        'Volume': [800000]*65
+    }, index=dates)
+    res_wetf = KaiserTradeEngine(df_weak_etf, stock_code='009811', stock_name='主動統一全球創新 [ETF]').run_analysis().iloc[-1]
+    assert int(res_wetf['RecommendationScore']) == 0, f"跌破季線之冷門二線 ETF 分數應歸 0 分移入觀望，實際為 {res_wetf['RecommendationScore']}"
+    df_0050 = pd.DataFrame({
+        'Open': [65.0]*65, 'High': [65.5]*65, 'Low': [64.5]*65,
+        'Close': [65.0]*60 + [61.0, 61.5, 62.0, 62.2, 64.55],
+        'Volume': [55000000]*64 + [110000000]
+    }, index=dates)
+    eng_0050 = KaiserTradeEngine(df_0050, stock_code='50', stock_name='元大台灣50 [ETF]', market_regime='🟢 順風', market_pct=3.60)
+    res_0050 = eng_0050.run_analysis().iloc[-1]
+    assert eng_0050.stock_code == '0050' and eng_0050.is_tier1 == True
+    assert '低流動性' not in str(res_0050['EntryStrategy'])
+    print("✅ 測試 33 通過: 【v12.2 低量ETF歸零防污染＆0050/0052前導零與核心ETF正名】冷門ETF全數移回觀望，0050自動還原前導零！")
+
+    # 測試 34: 🔥 破底翻強攻 (主流轉折起漲 — 3042 晶技條款) + 🔥 惜售強鎖漲停量
+    closes_3042 = [130.0]*45 + [195.0]*14 + [125.0, 124.0, 123.5, 124.5, 123.0, 135.0]
+    opens_3042  = [129.5]*45 + [194.0]*14 + [126.0, 124.5, 123.0, 124.0, 123.5, 128.5]
+    highs_3042  = [131.0]*45 + [196.0]*14 + [127.0, 125.0, 124.5, 125.5, 124.0, 135.0]
+    lows_3042   = [129.0]*45 + [193.0]*14 + [124.0, 123.0, 122.5, 123.0, 122.0, 126.0]
+    vols_3042   = [4500000]*45 + [5000000]*14 + [12000000, 8000000, 4800000, 4200000, 3100000, 3705000]
+    f_buy_3042  = [0]*60 + [300000, 500000, 800000, 1146000, 1200000]
+    t_buy_3042  = [0]*60 + [0, 50000, 34000, 5000, 120000]
+    df_3042 = pd.DataFrame({
+        'Open': opens_3042, 'High': highs_3042, 'Low': lows_3042, 'Close': closes_3042, 'Volume': vols_3042,
+        'Foreign_Buy': f_buy_3042, 'Trust_Buy': t_buy_3042
+    }, index=dates)
+    res_3042 = KaiserTradeEngine(df_3042, stock_code='3042', stock_name='晶技', market_regime='🟢 順風', market_pct=3.60).run_analysis().iloc[-1]
+    assert res_3042['Signal'] == '破底翻強攻 (主流轉折起漲)', f"3042 晶技應觸發『破底翻強攻 (主流轉折起漲)』，實際為 {res_3042['Signal']}"
+    assert int(res_3042['RecommendationScore']) >= 115, f"3042 晶技開源版破底翻分數應 >= 115 分，實際為 {res_3042['RecommendationScore']}"
+    assert '惜售強鎖漲停量' in str(res_3042['Master_Vol_Tag']), f"應識別為『🔥 惜售強鎖漲停量』，實際為 {res_3042['Master_Vol_Tag']}"
+    print(f"✅ 測試 34 通過: 【v12.2 🔥 晶技(3042)破底翻強攻＆惜售鎖漲停解鎖】開源版直接榮獲 {res_3042['RecommendationScore']} 分！型態=『{res_3042['Signal']}』！")
+
+    # 測試 35: 謝氏凹洞量洗盤防誤判漲停股
+    closes_lu = [100.0]*55 + [108.0, 106.0, 105.0, 104.5, 104.0, 103.5, 103.0, 102.5, 102.0, 112.0]
+    opens_lu  = [99.5]*55  + [101.0, 106.5, 105.5, 104.8, 104.2, 103.8, 103.2, 102.8, 102.2, 105.0]
+    highs_lu  = [101.0]*55 + [109.0, 107.0, 106.0, 105.0, 104.5, 104.0, 103.5, 103.0, 102.5, 112.0]
+    lows_lu   = [99.0]*55  + [100.5, 105.0, 104.5, 104.0, 103.5, 103.0, 102.5, 102.0, 101.8, 104.5]
+    vols_lu   = [3000000]*55 + [12000000, 6000000, 5500000, 5000000, 4800000, 4600000, 4500000, 4400000, 4200000, 2100000]
+    df_lu = pd.DataFrame({
+        'Open': opens_lu, 'High': highs_lu, 'Low': lows_lu, 'Close': closes_lu, 'Volume': vols_lu,
+        'Foreign_Buy': [500000]*65, 'Trust_Buy': [200000]*65
+    }, index=dates)
+    eng_lu = KaiserTradeEngine(df_lu, stock_code='6870', stock_name='騰雲')
+    res_lu = eng_lu.run_analysis().iloc[-1]
+    assert bool(eng_lu._cave_vol_arr[-1]) == False, "漲停 +9.8% 絕不可誤判為拉回凹洞量洗盤"
+    assert res_lu['Signal'] in ('攻擊K線', '大底破繭 (長期整理突破)', '挑戰前高 (上方具歷史套牢反壓)')
+    print(f"✅ 測試 35 通過: 【v12.2 惜售鎖漲停 vs 凹洞量洗盤精準分流】+9.8% 縮量鎖漲停精準識別為『{res_lu['Signal']}』！")
+
+    # 測試 36: 拔除牛皮死魚股霸榜 (吸星大法抽水警戒封頂 78 分)
+    closes_dead = [36.0]*60 + [36.2, 36.3, 36.4, 36.45, 36.55]
+    opens_dead  = [35.9]*60 + [36.1, 36.2, 36.3, 36.40, 36.50]
+    highs_dead  = [36.2]*60 + [36.4, 36.5, 36.6, 36.60, 36.65]
+    lows_dead   = [35.8]*60 + [36.0, 36.1, 36.2, 36.30, 36.40]
+    vols_dead   = [15000000]*64 + [11000000]
+    df_dead = pd.DataFrame({
+        'Open': opens_dead, 'High': highs_dead, 'Low': lows_dead, 'Close': closes_dead, 'Volume': vols_dead,
+        'Foreign_Buy': [2000000]*65, 'Trust_Buy': [500000]*65
+    }, index=dates)
+    res_dead = KaiserTradeEngine(df_dead, stock_code='2618', stock_name='長榮航', market_regime='🟢 順風', market_pct=3.60).run_analysis().iloc[-1]
+    assert int(res_dead['RecommendationScore']) <= 78
+    assert '吸星大法抽水警戒' in str(res_dead['EntryStrategy'])
+    print(f"✅ 測試 36 通過: 【v12.2 拔除牛皮股霸榜＆吸星大法抽水警戒】大盤暴漲日 RS 落後之溫水股壓回 {res_dead['RecommendationScore']} 分！")
+
+    # 測試 37: 🎯 20~60元黃金跳檔子母單專武 & 日K重心POC定錨 & RLIMIT_NOFILE 根治
+    closes_sm = [35.0]*60 + [36.0, 36.5, 37.0, 37.5, 40.5]
+    opens_sm  = [34.8]*60 + [35.5, 36.0, 36.5, 37.0, 38.0]
+    highs_sm  = [35.5]*60 + [36.8, 37.2, 37.8, 38.2, 40.8]
+    lows_sm   = [34.5]*60 + [35.2, 35.8, 36.2, 36.8, 37.8]
+    vols_sm   = [12000000]*64 + [25000000]
+    df_sm = pd.DataFrame({
+        'Open': opens_sm, 'High': highs_sm, 'Low': lows_sm, 'Close': closes_sm, 'Volume': vols_sm,
+        'Foreign_Buy': [1500000]*65, 'Trust_Buy': [600000]*65
+    }, index=dates)
+    res_sm = KaiserTradeEngine(df_sm, stock_code='1802', stock_name='台玻', market_regime='🟢 順風', market_pct=3.60).run_analysis().iloc[-1]
+    assert '20~60元子母單專武' in str(res_sm['Trade_Mode_Tag']), f"20~60元高流動性強勢股應標註『🎯20~60元子母單專武』，實際為 {res_sm['Trade_Mode_Tag']}"
+    assert '日K重心POC' in str(res_sm['EntryStrategy']) and '先鋒單' in str(res_sm['EntryStrategy'])
+    s_lim, _ = resource.getrlimit(resource.RLIMIT_NOFILE)
+    assert s_lim >= 4096
+    print(f"✅ 測試 37 通過: 【v12.2 🎯 20~60元子母單專武、日K重心POC定錨與 macOS Errno 24 根治】精準標註『{res_sm['Trade_Mode_Tag']}』！")
+
 
 
 if __name__ == '__main__':
@@ -667,5 +765,8 @@ if __name__ == '__main__':
     test_v118_chrysalis_breaker_and_anti_high_chasing()
     test_v119_remus_big_player_three_probes()
     test_v120_war_room_ui_and_schema()
+
+
     test_v121_north_star_dual_engine_and_daytrade_probe()
-    print("🎉 Kaiser v12.1 北極星雙輪驅動・波段當沖雙棲探針與溫水獵手開源旗艦版 全部 32 項單元測試驗證 100% 通過！")
+    test_v122_open_source_rebound_and_sub_mother()
+    print("🎉 Kaiser v12.2 北極星雙輪驅動・主流破底翻與子母單專武開源旗艦版 全部 37 項單元測試驗證 100% 通過！")

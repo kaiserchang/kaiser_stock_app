@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v12.0 Pro 北極星雙輪驅動・富邦 API 雙階段 X-Ray 精煉私有旗艦版
+Kaiser 量化交易系統 v12.3 北極星雙輪驅動・季線下雙向做T活水與主流破底翻開源旗艦版
 (Kaiser-K-Trade Engine v12.1 North Star Dual-Engine, DayTrade Suitability Probe, Stealth Accumulation & Turbo Flagship)
 分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩、
 高箱型老牛封頂續抱(台泥/合庫金條款)、大底破繭死鎖解封、底部糾結蓄勢(準備突破)偵測與百倍極速運算核心
@@ -67,11 +67,18 @@ def normalize_tw_code(code_val, name_val: str = "") -> str:
         if not c.startswith("00"):
             if len(c) <= 2:
                 c = c.zfill(4)
+            elif len(c) == 4 and c.startswith("0") and not c.startswith("00"):
+                c = "0" + c
             elif len(c) in (3, 4):
                 c = "00" + c
         return c
-    if c.isdigit() and len(c) < 4:
-        c = c.zfill(4)
+    if c.isdigit():
+        if len(c) <= 2:
+            return c.zfill(4)
+        if len(c) == 3:
+            return "00" + c
+        if len(c) == 4 and c.startswith("0") and not c.startswith("00"):
+            return "0" + c
     return c
 
 
@@ -228,7 +235,7 @@ def evaluate_market_tier(stock_code: str, latest_row: dict = None, stock_name: s
     vol = safe_float(latest_row.get('Volume', 0)) if (latest_row is not None and len(latest_row) > 0) else 0.0
     
     if code_str.startswith("00") or code_str.startswith("02"):
-        is_liquid_etf = bool(amt >= 3.0 or vol >= 3000000 or code_str in CORE_LIQUID_ETFS)
+        is_liquid_etf = bool(code_str in CORE_LIQUID_ETFS)
         market_tier = "Tier 1 (大盤/高息ETF)" if is_liquid_etf else "Tier 2 (主題/低量ETF/ETN)"
         execution_guide = "【🚀 軌道 A：大盤指數型ETF波段】" if is_liquid_etf else "【⚠️ 觀察指標：低流動性ETF/ETN防滑價】"
         is_tier1 = is_liquid_etf
@@ -336,7 +343,9 @@ class KaiserTradeEngine:
         if not self.stock_name and 'Stock_Name' in self.df.columns and len(self.df) > 0:
             self.stock_name = str(self.df['Stock_Name'].iloc[-1]).strip()
 
-        self._prepare_weekly_indicators()
+        self._weekly_initialized = False
+        if not self.latest_only:
+            self._prepare_weekly_indicators()
         self._prepare_indicators()
 
     def _sync_numpy_views(self):
@@ -1125,6 +1134,9 @@ class KaiserTradeEngine:
 
     def _prepare_weekly_indicators(self):
         """合成週K線數據並計算週線趨勢"""
+        if getattr(self, "_weekly_initialized", False):
+            return
+        self._weekly_initialized = True
         try:
             df_temp = self.df[['Open', 'High', 'Low', 'Close', 'Volume']].copy()
             if not isinstance(df_temp.index, pd.DatetimeIndex):
@@ -1249,6 +1261,8 @@ class KaiserTradeEngine:
         self.etf_bonus = tier_res['etf_bonus']
 
     def is_weekly_downtrend(self, idx):
+        if not getattr(self, "_weekly_initialized", False):
+            self._prepare_weekly_indicators()
         if len(self.weekly_df) < 5:
             return False
         try:
@@ -1344,30 +1358,34 @@ class KaiserTradeEngine:
 
     def is_rebound_turnaround_attack(self, idx):
         """
-        🌟 v12.2 新增：【🔥 破底翻強攻 (主流轉折起漲) — 晶技/台玻/宏碁/友達/鴻海/0050條款】
-        專治大盤恐慌洗盤後，主流權值與土洋連買強勢股於月線/季線下展開第一根長紅破底翻（或早盤惜售鎖漲停），
+        🌟 v12.2 / v12.3 升級：【🔥 破底翻強攻 (主流轉折起漲) — 晶技/台玻/宏碁/友達/鴻海/0050條款】
+        專治大盤恐慌洗盤後，主流權值、核心ETF與土洋連買強勢股於月線/季線下展開第一根長紅破底翻（或早盤惜售鎖漲停），
         卻因尚未越過 20MA 或前 5 日斷頭天量墊高均量分母而被判 0 分漏網之結構盲點！
+        v12.3 微調：放寬核心 ETF (>=1.8%)、Tier 1 權值 (>=2.5%) 與 Tier 2 中小型 (>=3.8%) 門檻，確保 3042 晶技 (+4.81%) 與 0050/0052 (+2.31%) 破底翻不漏接！
         """
         if idx < 10:
             return False
         if bool(self._up_rej[idx]) or (hasattr(self, "_fake_dt_arr") and bool(self._fake_dt_arr[idx])):
             return False
         c_curr, o_curr = self._c[idx], self._o[idx]
-        if not (c_curr > o_curr and c_curr >= self._ma5[idx]):
+        is_core_etf = (self.stock_code in CORE_LIQUID_ETFS)
+        if not (c_curr >= self._ma5[idx] and (c_curr > o_curr or (is_core_etf and self._pct_chg[idx] >= 1.8))):
             return False
-        if self._close_str[idx] < 0.68:
+        c_str_min = 0.38 if is_core_etf else (0.52 if self.is_tier1 else 0.58)
+        if self._close_str[idx] < c_str_min:
             return False
         if not (self._amt_100m[idx] >= 1.5 or self._amt_ma5_100m[idx] >= 1.5 or self.is_tier1):
             return False
         pct_c = self._pct_chg[idx]
-        gain_min = 3.5 if self.is_tier1 else 5.0
+        gain_min = 1.8 if is_core_etf else (2.5 if self.is_tier1 else 3.8)
         if pct_c < gain_min:
             return False
         vol_ma5 = float(np.mean(self._v[idx - 5 : idx]))
         vol_med10 = float(np.median(self._v[max(0, idx - 10) : idx]))
         eff_base = min(vol_ma5, vol_med10 * 1.15) if vol_med10 > 0 else vol_ma5
         is_lim_lock = (pct_c >= 8.5 and self._close_str[idx] >= 0.85 and self._v[idx] >= eff_base * 0.35)
-        has_rebound_vol = (self._v[idx] >= eff_base * (0.65 if self.is_tier1 else 0.85)) or is_lim_lock
+        vol_mult = 0.40 if is_core_etf else (0.65 if self.is_tier1 else 0.85)
+        has_rebound_vol = (self._v[idx] >= eff_base * vol_mult) or is_lim_lock
         if not has_rebound_vol:
             return False
         fc = int(self._f_cont_arr[idx]) if hasattr(self, "_f_cont_arr") else 0
@@ -1379,7 +1397,7 @@ class KaiserTradeEngine:
             or (fc >= 2)
             or (i5d >= 300.0)
             or (t5d >= 100.0)
-            or (self.is_tier1 and (self.stock_code in CORE_LIQUID_ETFS or pct_c >= 4.5))
+            or (self.is_tier1 and (is_core_etf or pct_c >= 3.5))
         )
         return bool(has_inst_support)
 
@@ -1831,6 +1849,9 @@ class KaiserTradeEngine:
                     final_score = min(155, max(10, base_score + inst_adjs[i] + eff_inst_5d_adj + v119_probe_adj))
                     if sig_i == '底部糾結蓄勢 (準備突破)':
                         final_score = min(final_score, 125)
+                    # 🌟 v12.3 【破底翻位階溫和分流條款】：保留所有季線下破底翻活水股（絕不歸零），但若處於季線下且季線下彎，溫和封頂 118 分（把 120~155 分榜首讓給站上季線之真破繭/突破股）
+                    if sig_i == '破底翻強攻 (主流轉折起漲)' and (self._c[i] < self._ma60[i]) and (self._ma60_slope[i] < -0.05):
+                        final_score = min(final_score, 118)
                     # 🌟 v12.2 【拔除牛皮死魚股霸榜條款】：當大盤強彈 (>=1.5%) 時，若個股無攻擊量 (<1.25x) 且相對強度嚴重落後 (RS <= -2.5%)，代表遭遇吸星大法抽水，強制封頂 78 分退居靜態觀察區！
                     if (self.market_pct >= 1.5) and (self._rs_val[i] <= -2.5) and (self._vol_ma5_ratio[i] < 1.25):
                         final_score = min(final_score, 78)
@@ -2028,8 +2049,8 @@ class KaiserTradeEngine:
             elif (not is_etf_or_etn) and sc > 0 and has_dt_liq and ((atr5_val >= DAYTRADE_HIGH_TURNOVER_ATR_PCT) or (atr5_val >= 2.8 and rng_today_val >= 3.8)) and (v_ratio_val >= 1.20) and strong_intraday and in_tick_zone:
                 t_mode_tag = f"⚡ 當沖高周轉獵靶 (5日均幅{atr5_val:.1f}%/今日{rng_today_val:.1f}%・限日內T+0)"
                 dt_ready = True
-            elif sc > 0 and (self.is_tier1 or self.is_passive_target) and ((atr5_val >= DAYTRADE_CARRIER_T0_MIN_PCT) or (rng_today_val >= 2.0)):
-                t_mode_tag = f"🛡️ 良駒波段+做T池 (5日均幅{atr5_val:.1f}%/今日{rng_today_val:.1f}%・破底翻做T)"
+            elif sc > 0 and (self.is_tier1 or self.is_passive_target or (has_dt_liq and atr5_val >= 2.5)) and ((atr5_val >= DAYTRADE_CARRIER_T0_MIN_PCT) or (rng_today_val >= 2.0)):
+                t_mode_tag = f"🛡️ 良駒波段+做T池 (5日均幅{atr5_val:.1f}%/今日{rng_today_val:.1f}%・順向低接+反向高拋雙向做T)"
                 dt_ready = True
             elif sc >= 70:
                 t_mode_tag = f"🌊 波段溫水潛伏 (5日均幅{atr5_val:.1f}%・低波鎖碼抱波段)"
@@ -2037,6 +2058,12 @@ class KaiserTradeEngine:
             elif sc > 0:
                 t_mode_tag = f"🛡️ 波段續抱觀察 (5日均幅{atr5_val:.1f}%・守支撐低接)"
                 dt_ready = False
+            elif sc == 0 and (self.is_tier1 or self.is_passive_target or (has_dt_liq and atr5_val >= 3.2)) and (atr5_val >= 2.2 or rng_today_val >= 2.5) and (not is_etf_or_etn or self.is_tier1):
+                if bool(self._up_rej[i]):
+                    t_mode_tag = f"🔄 季線下雙向做T池 (5日均幅{atr5_val:.1f}%・上影線受阻優先反向T高拋低接)"
+                else:
+                    t_mode_tag = f"🔄 季線下雙向做T池 (5日均幅{atr5_val:.1f}%/今日{rng_today_val:.1f}%・順向低接+反向高拋)"
+                dt_ready = True
             else:
                 t_mode_tag = f"➖ 觀望整理 (5日均幅{atr5_val:.1f}%)"
                 dt_ready = False
@@ -2045,22 +2072,40 @@ class KaiserTradeEngine:
                 strat += f" ⚠️【吸星大法抽水警戒：大盤強彈+{self.market_pct:.1f}%但個股RS落後({self._rs_val[i]:+.2f}%)，日內資金集中科技/破底翻主流，切勿早盤追價】"
 
             poc_est_i = round(float(self._o[i] * 0.35 + self._c[i] * 0.45 + (self._h[i] + self._l[i]) * 0.10), 2)
+            mvwap_est_i = round(float(self._mvwap20[i]), 2)
+            if sig == "破底翻強攻 (主流轉折起漲)" and (c_curr_val < float(self._ma60[i])) and (float(self._ma60_slope[i]) < -0.05):
+                strat += f" ⚡【季線下破底翻活水：適合09:15後守穩昨日POC({poc_est_i:.2f}元)/紫線日內T+0短打，上方遇下彎季線反壓不追高】"
+
             if sc > 0 and dt_ready:
                 if t_mode_tag.startswith("☯️") or t_mode_tag.startswith("⚡"):
-                    if (not is_etf_or_etn) and (15.0 <= c_curr_val <= 65.0) and (vol_ma5_lots >= 5000.0) and (c_str_val >= 0.70):
+                    if (not is_etf_or_etn) and (15.0 <= c_curr_val <= 65.0) and (vol_ma5_lots >= 5000.0):
                         rec_lots = max(2, min(6, int(135000 // max(c_curr_val * 1000.0, 1.0))))
                         p_lots = max(1, (rec_lots + 1) // 2)
                         h_lots = max(1, rec_lots - p_lots)
-                        if "20~60元" not in t_mode_tag:
+                        if "20~60元" not in t_mode_tag and c_str_val >= 0.65:
                             t_mode_tag = t_mode_tag.replace(" (", f" [🎯20~60元子母單專武(准買{rec_lots}張)] (", 1)
                         dt_note = f" ⚡【北極星日內T+0・🎯20~60元黃金跳檔專武：5日均幅{atr5_val:.1f}%活水｜日K重心POC {poc_est_i:.2f}元！09:15後站穩紫線VWAP准買{rec_lots}張(先鋒單{p_lots}張跳2~4檔鎖利移保本+收割單{h_lots}張抱紫線，13:20必平)】"
+                    elif c_curr_val <= 92.0:
+                        rec_lots = max(2, min(4, int(165000 // max(c_curr_val * 1000.0, 1.0))))
+                        p_lots = max(1, (rec_lots + 1) // 2)
+                        h_lots = max(1, rec_lots - p_lots)
+                        dt_note = f" ⚡【北極星日內T+0：5日均幅{atr5_val:.1f}%活水｜日K重心POC {poc_est_i:.2f}元！09:15後站穩紫線VWAP准買{rec_lots}張(先鋒單{p_lots}張跳2~4檔鎖利移保本+收割單{h_lots}張抱紫線，13:20必平)】"
+                    elif c_curr_val <= 185.0:
+                        dt_note = f" ⚡【北極星日內T+0・百元單兵模式：5日均幅{atr5_val:.1f}%活水｜日K重心POC {poc_est_i:.2f}元！股價逾92元受限18萬額度不拆雙單，09:15後站穩紫線VWAP限買1張(跳2~3檔鎖利移保本或破紫線即跑，13:20必平)】"
                     else:
-                        dt_note = f" ⚡【北極星日內T+0：5日均幅{atr5_val:.1f}%活水｜日K重心POC {poc_est_i:.2f}元！09:15後站穩紫線VWAP准買2張(先鋒單跳2~4檔鎖利移保本+收割單抱紫線，13:20必平)】"
+                        dt_note = f" ⚡【北極星日內T+0・高價股額度提示：5日均幅{atr5_val:.1f}%活水｜日K重心POC {poc_est_i:.2f}元！單張約{c_curr_val/10.0:.1f}萬元逾18萬T+0額度(不拆雙單，僅供波段觀察或盤中零股/單張極短打，13:20必平)】"
                     if "北極星日內T+0" not in strat:
                         strat = f"{strat}{dt_note}"
-                elif t_mode_tag.startswith("🛡️ 良駒波段+做T池") and "做T" not in strat:
-                    dt_note = f" 🔄【良駒日內做T：5日均幅{atr5_val:.1f}%，早盤急殺不追空，待09:15後縮量站回紫線VWAP買子單做T賺價差降成本】"
+                elif t_mode_tag.startswith("🛡️ 良駒波段") and "做T" not in strat:
+                    dt_note = f" 🔄【良駒雙向做T（大聯大條款）：5日均幅{atr5_val:.1f}%｜順向T待09:15後急殺縮量站回紫線VWAP/守POC({poc_est_i:.2f}元)買子單；反向T遇早盤開高衝撞上軌/MVWAP({mvwap_est_i:.2f}元)受阻先賣1張舊倉母單、回測POC接回賺價差】"
                     strat = f"{strat}{dt_note}"
+            elif sc == 0 and dt_ready and t_mode_tag.startswith("🔄"):
+                if "核心ETF" in strat:
+                    strat += f" 🔄【雙向做T錨點：順向守POC({poc_est_i:.2f}元)/站回紫線買子單；反向遇早盤急拉衝撞MVWAP({mvwap_est_i:.2f}元)受阻可先賣舊倉母單再低接】"
+                elif bool(self._up_rej[i]):
+                    strat = f"➖ 觀望禁止追高｜🔄【雙向做T・大聯大條款：日K留上影線新倉禁追；在手底倉遇早盤開高衝撞上軌/MVWAP({mvwap_est_i:.2f}元)無量受阻可先賣1張母單反向做T，待盤中急殺回測POC({poc_est_i:.2f}元)/紫線接回賺價差】"
+                else:
+                    strat = f"➖ 觀望｜🔄【季線下雙向做T活水：5日均幅{atr5_val:.1f}%｜順向T待09:15後回測POC({poc_est_i:.2f}元)縮量站回紫線買子單；反向T遇早盤衝撞MVWAP({mvwap_est_i:.2f}元)反壓受阻先賣母單反向做T再低接】"
 
             trade_mode_tags[i] = t_mode_tag
             is_dt_ready_flags[i] = dt_ready

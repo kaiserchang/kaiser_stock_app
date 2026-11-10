@@ -122,6 +122,9 @@ def load_all_stocks_for_dropdown():
             pass
     return list(dict.fromkeys(all_options)), mapping
 
+def normalize_stock_code(code_val, name_val=""):
+    return normalize_tw_code(code_val, name_val)
+
 def get_formatted_signal(score, signal, above_ma60):
     if signal == '衝高受阻 (長上影線反壓)':
         return "⚠️ 衝高受阻 (長上影線反壓)"
@@ -155,8 +158,8 @@ def get_formatted_signal(score, signal, above_ma60):
         return "📈 主升段多頭排列 (持股續抱)"
     elif signal == '多頭蓄勢 (高檔量縮)' or (0 < score < 75 and above_ma60):
         return "🔋 多頭蓄勢 (蓄力中)"
-    elif signal == '弱勢反彈 (空頭壓制)' or (0 < score < 75 and not above_ma60):
-        return "⏳ 弱勢反彈 (空頭壓制)"
+    elif signal in ('弱勢反彈 (空頭壓制)', '季線下轉折 (雙向做T活水)') or (0 < score < 75 and not above_ma60):
+        return "🔄 季線下轉折 (雙向做T活水)"
     else:
         return "➖ 無明顯型態"
 
@@ -1302,12 +1305,15 @@ if analyze_btn or resume_btn:
         def process_single_stock(stock_id):
             time.sleep(random.uniform(0.04, 0.12))
             stock_name = dynamic_name_mapping.get(stock_id, "")
-            sid_str = str(stock_id).strip()
-            if sid_str.startswith("00") and "[ETF]" not in stock_name:
-                stock_name = f"{stock_name} [ETF]" if stock_name else f"{sid_str} [ETF]"
-            elif sid_str.startswith("02") and "[ETN]" not in stock_name:
-                stock_name = f"{stock_name} [ETN]" if stock_name else f"{sid_str} [ETN]"
             try:
+                sid_str = normalize_tw_code(stock_id, stock_name)
+                if not stock_name:
+                    stock_name = dynamic_name_mapping.get(sid_str, "")
+                stock_id = sid_str
+                if sid_str.startswith("00") and "[ETF]" not in stock_name:
+                    stock_name = f"{stock_name} [ETF]" if stock_name else f"{sid_str} [ETF]"
+                elif sid_str.startswith("02") and "[ETN]" not in stock_name:
+                    stock_name = f"{stock_name} [ETN]" if stock_name else f"{sid_str} [ETN]"
                 df = fetcher.get_stock_daily_data(stock_id, start_date_str, end_date_str)
                 if not df.empty and len(df) >= 20:
                     engine = LinJiaYangEngine(df, stock_code=stock_id, stock_name=stock_name, market_pct=cur_market_pct, market_regime=cur_market_regime, latest_only=True)
@@ -1655,11 +1661,18 @@ def normalize_stock_code(code_val, name_val=""):
         if not c.startswith("00"):
             if len(c) <= 2:
                 c = c.zfill(4)
+            elif len(c) == 4 and c.startswith("0") and not c.startswith("00"):
+                c = "0" + c
             elif len(c) in (3, 4):
                 c = "00" + c
         return c
-    if c.isdigit() and len(c) < 4:
-        c = c.zfill(4)
+    if c.isdigit():
+        if len(c) <= 2:
+            return c.zfill(4)
+        if len(c) == 3:
+            return "00" + c
+        if len(c) == 4 and c.startswith("0") and not c.startswith("00"):
+            return "0" + c
     return c
 
 def prepare_Standard_df(data_list, sort_mode="buy"):
@@ -1694,6 +1707,19 @@ def prepare_Standard_df(data_list, sort_mode="buy"):
     if not df.index.is_unique:
         df = df[~df.index.duplicated(keep='first')]
     df = df.reindex(columns=desired_cols, fill_value='-')
+    # 🌟 v12.3 根治 PyArrow ArrowInvalid (混合 int 與 '-' 字串導致 Streamlit 序列化報錯)：
+    _int_cols = ['成交量', '推薦分數', '外資買賣(張)', '投信買賣(張)', '外資持股(張)', '投信波段累積鎖碼張數（近 60 日推估）']
+    _flt_cols = ['收盤價', '5日平均振幅%', '20日MVWAP', '60日套牢AVWAP', '箱型位階%', '季線(MA60)']
+    for _c in df.columns:
+        if _c in _int_cols:
+            _s = df[_c].astype(str).str.replace(',', '', regex=False).str.replace('分', '', regex=False).str.replace('+', '', regex=False).str.strip()
+            df[_c] = pd.to_numeric(_s, errors='coerce').fillna(0).round(0).astype('int64')
+        elif _c in _flt_cols:
+            _s = df[_c].astype(str).str.replace(',', '', regex=False).str.replace('%', '', regex=False).str.strip()
+            df[_c] = pd.to_numeric(_s, errors='coerce').fillna(0.0).astype('float64')
+        else:
+            df[_c] = df[_c].fillna('-').astype(str)
+    df.index = df.index.astype(str)
     return df
 
 def apply_quick_filters(df, search_kw, hide_etf, only_high_score, only_breakout, only_probe, only_inst_lock, only_daytrade=False, only_sub_mother=False):
@@ -1720,7 +1746,7 @@ def apply_quick_filters(df, search_kw, hide_etf, only_high_score, only_breakout,
     if only_daytrade:
         t_mode_str = out['作戰模式與當沖適性'].astype(str) if '作戰模式與當沖適性' in out.columns else pd.Series("", index=out.index)
         atr_num = pd.to_numeric(out['5日平均振幅%'], errors='coerce').fillna(0.0) if '5日平均振幅%' in out.columns else pd.Series(0.0, index=out.index)
-        mask_dt = t_mode_str.str.contains('☯️|⚡|波段當沖雙棲|當沖高周轉獵靶|良駒波段\+做T池', na=False) | (atr_num >= 3.2)
+        mask_dt = t_mode_str.str.contains('☯️|⚡|🔄|波段當沖雙棲|當沖高周轉獵靶|做T池', na=False) | (atr_num >= 3.2)
         out = out[mask_dt]
     if only_sub_mother:
         t_mode_str = out['作戰模式與當沖適性'].astype(str) if '作戰模式與當沖適性' in out.columns else pd.Series("", index=out.index)

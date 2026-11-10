@@ -45,6 +45,7 @@ import re
 # 設定日誌
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
+logging.getLogger('yfinance').setLevel(logging.CRITICAL)
 # 假設 LinJiaYangEngine 已經在同一個目錄下
 from analysis_engine import LinJiaYangEngine
 
@@ -548,6 +549,8 @@ class TaiwanStockDataFetcher:
             
             # 🌟 v11.7 智慧上市 (.TW) / 上櫃 (.TWO) 直連路由：
             # 運用已預載之 official_quotes['source'] 直接決定優先後綴，省去 850 檔上櫃股先撞牆 .TW 3 次之無效請求！
+            if str(stock_id).startswith("02") and len(str(stock_id)) == 6:
+                return pd.DataFrame()
             off_info = self.official_quotes.get(stock_id)
             if off_info and off_info.get('source') == 'TPEx':
                 suffixes_to_try = [".TWO", ".TW"]

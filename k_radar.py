@@ -1325,6 +1325,14 @@ if analyze_btn or resume_btn:
                     formatted_signal = get_formatted_signal(score, raw_signal, above_ma60)
 
                     market_date_val = str(df.index[-1]).split(' ')[0] if len(df) > 0 else '未知'
+                # 🛡️ v12.3.1 停牌/下市合併殭屍股過濾 (2867三商壽/2456奇力新條款)：若最後K棒日期落後官方最新基準日逾 5 天，直接略過不納入報表
+                ref_mkt_date = getattr(fetcher, 'official_quotes_date', None)
+                if ref_mkt_date and market_date_val != '未知':
+                    try:
+                        if (pd.Timestamp(ref_mkt_date) - pd.Timestamp(market_date_val)).days > 5:
+                            return {"代碼": stock_id, "名稱": stock_name, "狀態": "失敗", "原因": f"已停止交易或長期停牌舊股 (最後交易日: {market_date_val})"}
+                    except Exception:
+                        pass
 
                     if not enable_inst:
                         inst_tag = '⚡ 未啟用法人 (純技術面)'
@@ -1701,6 +1709,15 @@ def prepare_Standard_df(data_list, sort_mode="buy"):
         df = df.sort_values(by=['_vol_num'], ascending=[False])
 
     df = df.drop(columns=['_score_num', '_vol_num'], errors='ignore')
+    if '行情日期' in df.columns and len(df) > 1:
+        try:
+            valid_dates = pd.to_datetime(df['行情日期'], errors='coerce').dropna()
+            if not valid_dates.empty:
+                max_dt = valid_dates.max()
+                row_dts = pd.to_datetime(df['行情日期'], errors='coerce')
+                df = df[row_dts.isna() | ((max_dt - row_dts).dt.days <= 5)]
+        except Exception:
+            pass
     if '代碼' in df.columns:
         df = df.drop_duplicates(subset=['代碼'], keep='first')
         df = df.set_index('代碼')

@@ -1925,7 +1925,11 @@ class KaiserTradeEngine:
             bias = self._ma60_bias[i]
             is_climax_i = bool(self._climax_arr[i])
             if is_climax_i:
-                overheat_note = f" 🚨【佳世達/智原條款：季線乖離+{bias:.1f}%且單日急漲，嚴防隔日沖多殺多！嚴禁早盤A軌追高，次日壓在VWAP水下強制放棄B-1接刀】"
+                overheat_note = (
+                    f" 🚨【佳世達/智原條款：季線乖離{bias:+.1f}%且單日急漲，嚴防隔日沖多殺多！嚴禁早盤A軌追高，次日壓在VWAP水下強制放棄B-1接刀】"
+                    if bias >= EXTREME_BIAS_WARN_PCT
+                    else f" 🚨【佳世達/智原條款：20日急彈+{self._gain_20d[i]:.1f}%(季線乖離{bias:+.1f}%)且單日急漲，嚴防隔日沖多殺多！嚴禁早盤A軌追高，次日壓在VWAP水下強制放棄B-1接刀】"
+                )
             elif bias > 18.0:
                 overheat_note = f" (⚠️ 季線正乖離+{bias:.1f}%過大，嚴禁開盤追高，限回測防守)"
             else:

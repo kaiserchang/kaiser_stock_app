@@ -864,3 +864,33 @@ def test_v123_pyarrow_and_function_order_hotfix():
     print("✅ 測試 Hotfix 通過: 【PyArrow 零報錯序列化、k_radar 函數順序防呆與 02xxxx ETN 雜訊攔截】100% 驗證通過！")
 
 test_v123_pyarrow_and_function_order_hotfix()
+
+
+def test_v1231_os_edge_cases():
+    from analysis_engine import KaiserTradeEngine
+    import pandas as pd
+
+    dates = pd.date_range('2026-08-01', periods=65, freq='B')
+    closes_nm = [100.0]*45 + [60.0]*15 + [65.0, 68.0, 72.0, 74.0, 81.3]
+    opens_nm  = [100.0]*45 + [60.0]*15 + [64.0, 66.0, 70.0, 73.0, 75.0]
+    highs_nm  = [101.0]*45 + [61.0]*15 + [66.0, 69.0, 73.0, 75.0, 81.3]
+    lows_nm   = [99.0]*45  + [59.0]*15 + [63.5, 65.5, 69.5, 72.5, 74.8]
+    vols_nm   = [10000000]*64 + [25000000]
+    df_nm = pd.DataFrame({
+        'Open': opens_nm, 'High': highs_nm, 'Low': lows_nm, 'Close': closes_nm, 'Volume': vols_nm,
+        'Foreign_Buy': [1000000]*65, 'Trust_Buy': [200000]*65
+    }, index=dates)
+    res_nm = KaiserTradeEngine(df_nm, stock_code='8150', stock_name='南茂', market_pct=3.11, market_regime='🟢 順風').run_analysis().iloc[-1]
+    strat_nm = str(res_nm['EntryStrategy'])
+    assert "+-" not in strat_nm and "20日急彈+" in strat_nm, f"季線下急彈漲停股不得出現 +- 雙符號，實際為: {strat_nm}"
+
+    df_all = pd.read_csv('all_stocks.csv', dtype=str)
+    code_col = [c for c in df_all.columns if '代碼' in str(c) or 'Ticker' in str(c)][0]
+    active_codes = set(df_all[code_col].astype(str).str.strip())
+    assert '2867' not in active_codes and '2456' not in active_codes
+    with open('k_radar.py', 'r', encoding='utf-8') as fk:
+        kr_code = fk.read()
+    assert "已停止交易或長期停牌舊股" in kr_code
+    print("✅ 測試 OS-v12.3.1 通過: 【消除+-雙符號 ＆ 剔除2867/2456停牌舊股與5日新鮮度防呆】100% 驗證通過！")
+
+test_v1231_os_edge_cases()

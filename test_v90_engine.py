@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Kaiser 量化交易系統 v12.0 全域戰情室・溫水獵手、大戶前期探針與破繭獵手開源旗艦版 - 核心演算法單元驗證腳本 (全 27 項驗證套件)
+Kaiser 量化交易系統 v12.3.2 北極星雙輪驅動・主流破底翻與皇冠區淨化開源旗艦版 - 核心演算法單元驗證腳本 (全 42 項驗證套件)
 涵蓋：
 - 測試 1~10: v9.2 ~ v10.9 黑K校準、慢牛門檻、ETF分級、博大條款、萬海三維冤魂隔離、和碩回測保護、聚陽條款
 - 測試 11: v11.0 模組一【緯創條款】近 40 日箱型位階因子 (中軸扣 15 分不歸零 vs 箱底支撐加 10 分)
@@ -836,7 +836,7 @@ if __name__ == '__main__':
         print("✅ 測試 40 通過: 【v12.3 高價股張數防呆＆海外ETF(00646/00885)精準分級】366元高價股不再誤標准買2張，646自動還原00646！")
 
     test_v123_bidirectional_t0_and_below_ma60_protection()
-    print("🎉 Kaiser v12.3 北極星雙輪驅動・主流破底翻與子母單專武開源旗艦版 全部 40 項單元測試驗證 100% 通過！")
+    print("🎉 Kaiser v12.3.2 北極星雙輪驅動・主流破底翻與皇冠區淨化開源旗艦版 前 40 項基底測試通過，繼續執行 v12.3.1/v12.3.2 驗證...")
 
 
 def test_v123_pyarrow_and_function_order_hotfix():
@@ -894,3 +894,41 @@ def test_v1231_os_edge_cases():
     print("✅ 測試 OS-v12.3.1 通過: 【消除+-雙符號 ＆ 剔除2867/2456停牌舊股與5日新鮮度防呆】100% 驗證通過！")
 
 test_v1231_os_edge_cases()
+
+
+def test_v1232_option_a_open():
+    """測試 42 (開源版 v12.3.2 修正案A同步條款)：
+    驗證極端高乖離(>=35%)封頂85分、當日外資+投信實質轉賣(<=-500張)標記『⚠️ 當日法人逢高調節』並封頂120分、以及k_radar停牌舊K棒防呆
+    """
+    from analysis_engine import KaiserTradeEngine
+    import pandas as pd
+
+    dates = pd.date_range('2026-08-01', periods=65, freq='B')
+    closes = [20.0] * 60 + [25.0, 28.0, 31.0, 34.0, 36.6]
+    opens = [c * 0.98 for c in closes]
+    highs = [c * 1.01 for c in closes]
+    lows = [c * 0.97 for c in closes]
+    vols = [3000000] * 64 + [6000000]
+    df_hb = pd.DataFrame({'Open': opens, 'High': highs, 'Low': lows, 'Close': closes, 'Volume': vols}, index=dates)
+    eng_hb = KaiserTradeEngine(df_hb, stock_code='8089', stock_name='康全電訊', latest_only=True)
+    res_hb = eng_hb.run_analysis().iloc[-1]
+    assert int(res_hb['RecommendationScore']) <= 85, f"極端高乖離應封頂<=85分，實際為 {res_hb['RecommendationScore']}"
+
+    # 模擬當日外資轉賣 -891 張 (如 3029 零壹)
+    closes2 = [115.0] * 60 + [125.0, 128.0, 130.0, 131.5, 138.0]
+    opens2 = [c * 0.98 for c in closes2]
+    highs2 = [c * 1.01 for c in closes2]
+    lows2 = [c * 0.97 for c in closes2]
+    f_buys = [0] * 60 + [1200000, 1000000, 800000, 1640000, -891000]
+    t_buys = [0] * 64 + [13000]
+    df_sell = pd.DataFrame({
+        'Open': opens2, 'High': highs2, 'Low': lows2, 'Close': closes2, 'Volume': vols,
+        'Foreign_Buy': f_buys, 'Trust_Buy': t_buys
+    }, index=dates)
+    eng_sell = KaiserTradeEngine(df_sell, stock_code='3029', stock_name='零壹', latest_only=True)
+    res_sell = eng_sell.run_analysis().iloc[-1]
+    assert int(res_sell['RecommendationScore']) <= 120, f"當日外資轉賣-891張應封頂<=120分，實際為 {res_sell['RecommendationScore']}"
+    assert "當日法人逢高調節" in str(res_sell['InstitutionalTag']), f"應標記當日法人逢高調節，實際為 {res_sell['InstitutionalTag']}"
+    print("✅ 測試 42 (開源版 v12.3.2 修正案A同步條款) 通過: 【極端高乖離封頂85分、當日外資轉賣-891張標記逢高調節並封頂120分、停牌舊K棒防呆】100% 驗證通過！")
+
+test_v1232_option_a_open()

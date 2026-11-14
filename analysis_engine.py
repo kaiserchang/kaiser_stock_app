@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v12.3 北極星雙輪驅動・季線下雙向做T活水與主流破底翻開源旗艦版
-(Kaiser-K-Trade Engine v12.1 North Star Dual-Engine, DayTrade Suitability Probe, Stealth Accumulation & Turbo Flagship)
+Kaiser 量化交易系統 v12.3.2 北極星雙輪驅動・季線下雙向做T活水與主流破底翻開源旗艦版
+(Kaiser-K-Trade Engine v12.3.2 North Star Dual-Engine, Bidirectional T-Trade & Crown Purification Open-Source Flagship)
 分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩、
 高箱型老牛封頂續抱(台泥/合庫金條款)、大底破繭死鎖解封、底部糾結蓄勢(準備突破)偵測與百倍極速運算核心
 ================================================================================
-版本：v12.1 Kaiser 北極星雙輪驅動・波段當沖雙棲探針與溫水獵手開源旗艦版 (2026-11-06 新增【v12.1 北極星雙輪驅動升級：向量化 5日平均振幅% (ATR_5D_Pct)、當日振幅% (Intraday_Range_Pct)、⚡ 北極星當沖與雙棲適性探針 (Trade_Mode_Tag / Is_DayTrade_Ready) 及日內 T+0 子母雙單戰術指引】；2026-11-05 同步 v12.0 全域戰情室 UI/UX 與 v11.9 雷老闆大戶前期三大探針；2026-11-03 (2026-11-03 新增【v11.8 四大破繭獵手與告別追高升級：
+版本：v12.3.2 Kaiser 北極星雙輪驅動・季線下雙向做T活水與修正案 A 皇冠區淨化開源旗艦版 (2026-11-13 新增【v12.3.2 修正案A條款：① 4174浩鼎停牌/非當日行情自動歸零；② 8089康全電訊季乖離>=35%封頂85分；③ 3029零壹當日法人轉賣<=-500張標記逢高調節並封頂120分】；2026-11-10 v12.3 守護季線下雙向做T活水；2026-11-09 v12.2 主流破底翻強攻；2026-11-06 v12.1 北極星雙輪驅動)
   1. 台泥/合庫金條款：無攻擊量之『主升段多頭排列』強制封頂 82 分歸入持股續抱區，近 40 日高箱型位階 (>=78%) 未帶量突破前高或連漲末段老牛嚴禁混入 TOP 3 新買進池；5 日法人淨賣超 (>=500張) 強制扣分並取消逆風避風港加權；
   2. 大底破繭死鎖解封與季線首根起漲加權：修正 250 日無差別套牢牆死鎖 Bug，解封『👑 大底破繭 (長期整理突破)』，並對季線旁低乖離 (0%~8.5%) 帶量突破且法人鎖碼之首根起漲股豁免箱型中軸扣分、改授 +10 分起漲加權；
   3. 新增『🌱 底部糾結蓄勢 (準備突破)』偵測引擎：自動發掘近 25 日箱型振幅收斂 (<=15%)、均線高度糾結 (<=3.8%)、法人悄悄鎖碼且兵臨箱頂頸線城下之準突破好股；
@@ -1576,6 +1576,9 @@ class KaiserTradeEngine:
         elif f_lots <= -1500 and t_lots <= -300:
             tag = "🚨 土洋大倒貨調節"
             bonus = -15
+        elif (f_lots + t_lots) <= -500 and t_lots < 100:
+            tag = "⚠️ 當日法人逢高調節"
+            bonus = -15
         return tag, bonus
 
     def calculate_recommendation_score(self, idx):
@@ -1872,6 +1875,16 @@ class KaiserTradeEngine:
                         final_score = min(final_score, TREND_HOLD_MAX_SCORE)
                     elif bool(self._high_stag_arr[i]) and sig_i not in ('大底破繭 (長期整理突破)', '多頭蓄勢 (突破後回測支撐)'):
                         final_score = min(final_score, HIGH_BOX_NON_BREAKOUT_CAP)
+                    # 🌟 v12.3.2 修正案A-②【康全電訊/德淵條款：季線正乖離 >= 35.0% 極端高空過熱股強制封頂 85 分，取消滿分資格】
+                    if self._ma60[i] > 0 and ((self._c[i] - self._ma60[i]) / self._ma60[i] * 100.0) >= 35.0:
+                        final_score = min(final_score, 85)
+                    # 🌟 v12.3.2 修正案A-③【零壹/友達條款：當日外資+投信合計實質轉賣 <= -500 張且投信未大買，強制封頂 120 分退出滿分皇冠區】
+                    _f_sh_i = float(self._f_buy_arr[i]) if hasattr(self, '_f_buy_arr') else 0.0
+                    _t_sh_i = float(self._t_buy_arr[i]) if hasattr(self, '_t_buy_arr') else 0.0
+                    _f_lt_i = _f_sh_i / 1000.0 if abs(_f_sh_i) > 2000 else _f_sh_i
+                    _t_lt_i = _t_sh_i / 1000.0 if abs(_t_sh_i) > 2000 else _t_sh_i
+                    if (_f_lt_i + _t_lt_i) <= -500.0 and _t_lt_i < 100.0 and not (code_str in CORE_LIQUID_ETFS):
+                        final_score = min(final_score, 120)
             else:
                 final_score = base_score
             scores[i] = final_score
@@ -2041,7 +2054,7 @@ class KaiserTradeEngine:
             elif bool(self._fake_dt_arr[i]):
                 t_mode_tag = f"🕵️ 隔日沖倒貨警戒 (5日均幅{atr5_val:.1f}%・09:15前禁追)"
                 dt_ready = False
-            elif bool(self._climax_arr[i]):
+            elif bool(self._climax_arr[i]) or (float(self._ma60[i]) > 0 and ((c_curr_val - float(self._ma60[i])) / float(self._ma60[i]) * 100.0) >= 35.0):
                 t_mode_tag = f"🚨 高乖離防隔日沖 (5日均幅{atr5_val:.1f}%・禁早盤追高)"
                 dt_ready = False
             elif bool(self._weak_rp_arr[i]):

@@ -836,7 +836,11 @@ if __name__ == '__main__':
         print("✅ 測試 40 通過: 【v12.3 高價股張數防呆＆海外ETF(00646/00885)精準分級】366元高價股不再誤標准買2張，646自動還原00646！")
 
     test_v123_bidirectional_t0_and_below_ma60_protection()
+<<<<<<< HEAD
     print("🎉 Kaiser v12.3.2 北極星雙輪驅動・主流破底翻與皇冠區淨化開源旗艦版 前 40 項基底測試通過，繼續執行 v12.3.1/v12.3.2 驗證...")
+=======
+    print("🎉 Kaiser v12.3 北極星雙輪驅動・主流破底翻與子母單專武開源旗艦版 全部 40 項單元測試驗證 100% 通過！")
+>>>>>>> a08467b7e1e7622087f42812504d095eb6b11e15
 
 
 def test_v123_pyarrow_and_function_order_hotfix():
@@ -864,6 +868,7 @@ def test_v123_pyarrow_and_function_order_hotfix():
     print("✅ 測試 Hotfix 通過: 【PyArrow 零報錯序列化、k_radar 函數順序防呆與 02xxxx ETN 雜訊攔截】100% 驗證通過！")
 
 test_v123_pyarrow_and_function_order_hotfix()
+<<<<<<< HEAD
 
 
 def test_v1231_os_edge_cases():
@@ -932,3 +937,5 @@ def test_v1232_option_a_open():
     print("✅ 測試 42 (開源版 v12.3.2 修正案A同步條款) 通過: 【極端高乖離封頂85分、當日外資轉賣-891張標記逢高調節並封頂120分、停牌舊K棒防呆】100% 驗證通過！")
 
 test_v1232_option_a_open()
+=======
+>>>>>>> a08467b7e1e7622087f42812504d095eb6b11e15

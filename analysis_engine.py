@@ -1,8 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
+<<<<<<< HEAD
 Kaiser 量化交易系統 v12.3.2 北極星雙輪驅動・季線下雙向做T活水與主流破底翻開源旗艦版
 (Kaiser-K-Trade Engine v12.3.2 North Star Dual-Engine, Bidirectional T-Trade & Crown Purification Open-Source Flagship)
+=======
+Kaiser 量化交易系統 v12.3 北極星雙輪驅動・季線下雙向做T活水與主流破底翻開源旗艦版
+(Kaiser-K-Trade Engine v12.1 North Star Dual-Engine, DayTrade Suitability Probe, Stealth Accumulation & Turbo Flagship)
+>>>>>>> a08467b7e1e7622087f42812504d095eb6b11e15
 分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩、
 高箱型老牛封頂續抱(台泥/合庫金條款)、大底破繭死鎖解封、底部糾結蓄勢(準備突破)偵測與百倍極速運算核心
 ================================================================================

@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-Kaiser 量化交易系統 v12.3.2 北極星雙輪驅動・季線下雙向做T活水與主流破底翻開源旗艦版
-(Kaiser-K-Trade Engine v12.3.2 North Star Dual-Engine, Bidirectional T-Trade & Crown Purification Open-Source Flagship)
+Kaiser 量化交易系統 v12.4 北極星雙輪驅動・季線下雙向做T活水與主流破底翻開源旗艦版
+(Kaiser-K-Trade Engine v12.4 North Star Dual-Engine, Bidirectional T-Trade & Crown Purification Open-Source Flagship)
 分級主控攻擊量(1.20x/1.382x)、0.618右峰量縮背離、良性換手過峰豁免權、日K凹洞量洗盤止穩、
 高箱型老牛封頂續抱(台泥/合庫金條款)、大底破繭死鎖解封、底部糾結蓄勢(準備突破)偵測與百倍極速運算核心
 ================================================================================
-版本：v12.3.2 Kaiser 北極星雙輪驅動・季線下雙向做T活水與修正案 A 皇冠區淨化開源旗艦版 (2026-11-13 新增【v12.3.2 修正案A條款：① 4174浩鼎停牌/非當日行情自動歸零；② 8089康全電訊季乖離>=35%封頂85分；③ 3029零壹當日法人轉賣<=-500張標記逢高調節並封頂120分】；2026-11-10 v12.3 守護季線下雙向做T活水；2026-11-09 v12.2 主流破底翻強攻；2026-11-06 v12.1 北極星雙輪驅動)
+版本：v12.4 Kaiser 北極星雙輪驅動・季線下雙向做T活水與修正案 A 皇冠區淨化開源旗艦版 (2026-11-13 新增【v12.4 修正案A條款：① 4174浩鼎停牌/非當日行情自動歸零；② 8089康全電訊季乖離>=35%封頂85分；③ 3029零壹當日法人轉賣<=-500張標記逢高調節並封頂120分】；2026-11-10 v12.3 守護季線下雙向做T活水；2026-11-09 v12.2 主流破底翻強攻；2026-11-06 v12.1 北極星雙輪驅動)
   1. 台泥/合庫金條款：無攻擊量之『主升段多頭排列』強制封頂 82 分歸入持股續抱區，近 40 日高箱型位階 (>=78%) 未帶量突破前高或連漲末段老牛嚴禁混入 TOP 3 新買進池；5 日法人淨賣超 (>=500張) 強制扣分並取消逆風避風港加權；
   2. 大底破繭死鎖解封與季線首根起漲加權：修正 250 日無差別套牢牆死鎖 Bug，解封『👑 大底破繭 (長期整理突破)』，並對季線旁低乖離 (0%~8.5%) 帶量突破且法人鎖碼之首根起漲股豁免箱型中軸扣分、改授 +10 分起漲加權；
   3. 新增『🌱 底部糾結蓄勢 (準備突破)』偵測引擎：自動發掘近 25 日箱型振幅收斂 (<=15%)、均線高度糾結 (<=3.8%)、法人悄悄鎖碼且兵臨箱頂頸線城下之準突破好股；
@@ -203,6 +203,70 @@ ETF_PASSIVE_MATRIX = {
         }
     }
 }
+
+
+# --- v12.5 威科夫三大物理印記與 40 日區間 POC 全天候短線排雷模組 (2026-11-28 實戰進化) ---
+ENABLE_WYCKOFF_ENGINE = True            # 總開關：啟用威科夫短線排雷與 40 日區間 POC (False 可一鍵切回純 v12.4 基準做 A/B 回測)
+ENABLE_FUBON_40D_POC = True             # Pro 專屬開關：Stage 2 呼叫富邦歷史 60 分 K 聚合精準 40D POC（失敗/429 自動降級日 K 分桶）
+WYCKOFF_RANGE_LOOKBACK = 40             # 40 日短線區間視窗（對齊既有 40 日箱體，符合短線操作節奏）
+WYCKOFF_VOL_MA_DAYS = 20                # 努力與結果量能基準：20 日均量
+WYCKOFF_EFFORT_VOL_RATIO = 1.50         # 巨量窄實體門檻：>= 1.5x 20日均量
+WYCKOFF_NARROW_BODY_RATIO = 0.30        # 窄實體門檻：|Close - Open| / (High - Low) <= 0.30
+WYCKOFF_EFFORT_PENALTY = 20             # 巨量窄實體滯漲扣分
+WYCKOFF_EFFORT_CAP = 85                 # 巨量窄實體滯漲封頂
+WYCKOFF_UTAD_PENALTY = 15               # v12.5.1 UTAD 假突破回落加扣分
+WYCKOFF_UTAD_CAP = 75                   # UTAD 假突破回落封頂
+WYCKOFF_LPSY_CAP = 65                   # SOW 破冰後 LPSY 無量弱彈封頂
+WYCKOFF_SPRING_BONUS = 18               # Spring 彈簧黃金坑加分（保守溫和）
+WYCKOFF_CAUSE_MIN_DAYS = 15             # 短線因果堆積天數門檻（15~20 交易日）
+WYCKOFF_CAUSE_BAND_HALF_PCT = 0.09      # 橫盤箱體半寬（±9%，總振幅 <= 18%）
+WYCKOFF_CAUSE_BONUS = 10                # 因果飽滿加分（v12.5.1 收緊為強勢收紅且站穩40D POC）
+WYCKOFF_NO_CAUSE_PENALTY = 15           # v12.5.1 無底急噴排雷扣分（因果 < 5日且高檔追價）
+WYCKOFF_NO_CAUSE_CAP = 95               # v12.5.1 無底急噴排雷封頂
+
+
+def _compute_daily_range_poc(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray, vols: np.ndarray, bins: int = 24):
+    """
+    🌟 v12.5 方案 A（零 API 消耗・純日 K 分桶法）：
+    將近 40 日每日成交量依當日 [Low, High] 區間分配至價格格點（收盤價加權），
+    輸出 (range_poc_price, poc_concentration_pct)。
+    """
+    if len(closes) == 0:
+        return 0.0, 0.0
+    p_min = float(np.nanmin(lows))
+    p_max = float(np.nanmax(highs))
+    if not np.isfinite(p_min) or not np.isfinite(p_max) or p_max <= 0:
+        return 0.0, 0.0
+    if p_max - p_min < 1e-6:
+        return round(float(closes[-1]), 2), 100.0
+
+    edges = np.linspace(p_min, p_max, bins + 1)
+    centers = 0.5 * (edges[:-1] + edges[1:])
+    hist = np.zeros(bins, dtype=np.float64)
+    for h_v, l_v, c_v, v_v in zip(highs, lows, closes, vols):
+        if v_v <= 0 or not (np.isfinite(h_v) and np.isfinite(l_v) and np.isfinite(c_v)):
+            continue
+        mask = (centers >= l_v) & (centers <= h_v)
+        if not np.any(mask):
+            idx_c = int(np.argmin(np.abs(centers - c_v)))
+            hist[idx_c] += float(v_v)
+        else:
+            # 三角權重：貼近收盤價的價位權重較高
+            dist = np.abs(centers[mask] - c_v)
+            span = max(float(h_v - l_v), 1e-6)
+            w = np.maximum(0.25, 1.0 - (dist / span) * 0.75)
+            w_sum = float(np.sum(w))
+            hist[mask] += float(v_v) * (w / w_sum)
+
+    tot = float(np.sum(hist))
+    if tot <= 0:
+        return round(float(closes[-1]), 2), 0.0
+    peak_idx = int(np.argmax(hist))
+    lo_b = max(0, peak_idx - 1)
+    hi_b = min(bins, peak_idx + 2)
+    conc_pct = round(float(np.sum(hist[lo_b:hi_b]) / tot * 100.0), 1)
+    return round(float(centers[peak_idx]), 2), conc_pct
+
 
 def get_etf_passive_tags(stock_code: str, stock_name: str = "") -> dict:
     code = normalize_tw_code(stock_code, stock_name)
@@ -1132,6 +1196,166 @@ class KaiserTradeEngine:
         self._fresh_lb_arr = is_fresh_low_base_breakouts
         self._high_stag_arr = is_high_box_stagnants
 
+        # (I) 🌟 v12.5 新增：【威科夫三大物理印記與 40 日區間 POC 全天候短線排雷模組】
+        vol_ma20_arr = self.df['Volume'].rolling(window=WYCKOFF_VOL_MA_DAYS, min_periods=5).mean().fillna(self.df['Volume']).to_numpy(dtype=np.float64)
+        range_poc_40d = [0.0] * n
+        range_poc_conc = [0.0] * n
+        wy_effort_div = [False] * n
+        wy_utad = [False] * n
+        wy_sow_lpsy = [False] * n
+        wy_spring = [False] * n
+        wy_spring_low = [0.0] * n
+        wy_cause_days = [0] * n
+        wy_lock_markup = [False] * n
+        wy_ice_level = [0.0] * n
+
+        o_arr_w = self._o
+        h_arr_w = self._h
+        l_arr_w = self._l
+        c_arr_w = self._c
+        v_arr_w = self._v
+        c_str_w = self._close_str
+        box_pos_w = self._box_pos
+
+        for idx in range(eval_start, n):
+            if idx < 10:
+                continue
+            w_start = max(0, idx - WYCKOFF_RANGE_LOOKBACK + 1)
+            rpoc_p, rpoc_c = _compute_daily_range_poc(
+                h_arr_w[w_start : idx + 1],
+                l_arr_w[w_start : idx + 1],
+                c_arr_w[w_start : idx + 1],
+                v_arr_w[w_start : idx + 1],
+                bins=24,
+            )
+            range_poc_40d[idx] = rpoc_p
+            range_poc_conc[idx] = rpoc_c
+
+            v_ma20_i = float(vol_ma20_arr[idx]) if vol_ma20_arr[idx] > 0 else 1.0
+            v_ratio_20 = float(v_arr_w[idx]) / v_ma20_i
+            o_i, h_i, l_i, c_i = float(o_arr_w[idx]), float(h_arr_w[idx]), float(l_arr_w[idx]), float(c_arr_w[idx])
+            prev_c_i = float(c_arr_w[idx - 1]) if idx > 0 else c_i
+            day_pct_i = ((c_i - prev_c_i) / prev_c_i * 100.0) if prev_c_i > 0 else 0.0
+            bar_range = max(h_i - l_i, 1e-6)
+            body_ratio = abs(c_i - o_i) / bar_range
+            lower_shadow_ratio = (min(o_i, c_i) - l_i) / bar_range
+
+            # 模組 2A：努力與結果背離（巨量窄實體滯漲）
+            is_locked_lu = (day_pct_i >= 8.5 and float(c_str_w[idx]) >= 0.85)
+            if (not is_locked_lu) and (v_ratio_20 >= WYCKOFF_EFFORT_VOL_RATIO) and (body_ratio <= WYCKOFF_NARROW_BODY_RATIO):
+                if float(box_pos_w[idx]) >= 75.0 or float(bias_arr[idx]) >= 12.0:
+                    wy_effort_div[idx] = True
+
+            # 模組 2B：UTAD 假突破回落（近 1~3 日曾創 40 日箱頂新高，今日長黑實體或弱收跌回箱頂下）
+            if idx >= 15:
+                prior_end = max(1, idx - 3)
+                prior_start = max(0, idx - WYCKOFF_RANGE_LOOKBACK)
+                if prior_end > prior_start:
+                    prior_box_high = float(np.nanmax(h_arr_w[prior_start:prior_end]))
+                    recent_high = float(np.nanmax(h_arr_w[max(0, idx - 3) : idx + 1]))
+                    if prior_box_high > 0 and recent_high >= prior_box_high * 1.005:
+                        bear_body_pct = ((o_i - c_i) / o_i * 100.0) if o_i > 0 else 0.0
+                        if c_i < prior_box_high * 0.995 and ((c_i < o_i and bear_body_pct >= 1.5) or float(c_str_w[idx]) < 0.35):
+                            wy_utad[idx] = True
+
+            # 模組 3：SOW 破冰後 LPSY 無量弱彈（全市場客觀標記；v12.5.1 排除低波動 ETF 誤觸）
+            if idx >= 20 and (not str(getattr(self, 'stock_code', '')).strip().startswith('00')):
+                sow_found = False
+                sow_vol_ref = 0.0
+                ice_ref = 0.0
+                for k in range(max(5, idx - 5), idx):
+                    p_low_20 = float(np.nanmin(l_arr_w[max(0, k - 20) : k])) if k > 0 else 0.0
+                    k_prev_c = float(c_arr_w[k - 1]) if k > 0 else float(c_arr_w[k])
+                    k_pct = ((float(c_arr_w[k]) - k_prev_c) / k_prev_c * 100.0) if k_prev_c > 0 else 0.0
+                    k_v_ma20 = float(vol_ma20_arr[k]) if vol_ma20_arr[k] > 0 else 1.0
+                    ice_candidate = max(p_low_20, rpoc_p * 0.985) if rpoc_p > 0 else p_low_20
+                    if (
+                        float(c_arr_w[k]) < float(o_arr_w[k])
+                        and k_pct <= -2.0
+                        and float(v_arr_w[k]) >= 1.20 * k_v_ma20
+                        and ice_candidate > 0
+                        and float(c_arr_w[k]) < ice_candidate * 0.995
+                    ):
+                        sow_found = True
+                        sow_vol_ref = max(sow_vol_ref, float(v_arr_w[k]))
+                        ice_ref = ice_candidate
+                if sow_found and ice_ref > 0:
+                    if (
+                        c_i < ice_ref * 0.998
+                        and (-0.5 <= day_pct_i <= 4.5)
+                        and (float(v_arr_w[idx]) <= sow_vol_ref * 0.55 or v_ratio_20 <= 0.65)
+                    ):
+                        wy_sow_lpsy[idx] = True
+                        wy_ice_level[idx] = round(ice_ref, 2)
+
+            # 模組 4：威科夫 Spring 彈簧黃金坑（短線 40D 箱底／區間 POC 掃損後 1~3 日強勢收回）
+            if idx >= 20 and (not wy_utad[idx]) and (not wy_effort_div[idx]) and (not wy_sow_lpsy[idx]):
+                b_start = max(0, idx - WYCKOFF_RANGE_LOOKBACK)
+                b_end = max(b_start + 5, idx - 3)
+                if b_end > b_start:
+                    b_high = float(np.nanmax(h_arr_w[b_start:b_end]))
+                    b_low = float(np.nanmin(l_arr_w[b_start:b_end]))
+                    if b_low > 0 and ((b_high - b_low) / b_low <= 0.35):
+                        floor_ref = min(b_low, rpoc_p) if rpoc_p > 0 else b_low
+                        sp_win_low = float(np.nanmin(l_arr_w[max(0, idx - 2) : idx + 1]))
+                        pierce_pct = (floor_ref - sp_win_low) / floor_ref * 100.0
+                        sp_win_vol_max = float(np.nanmax(v_arr_w[max(0, idx - 2) : idx + 1]))
+                        has_washout_force = (sp_win_vol_max >= 1.25 * v_ma20_i) or (lower_shadow_ratio >= 0.40)
+                        if (
+                            (1.0 <= pierce_pct <= 6.5)
+                            and has_washout_force
+                            and c_i >= b_low * 0.998
+                            and (rpoc_p <= 0 or c_i >= rpoc_p * 0.995)
+                            and float(c_str_w[idx]) >= 0.55
+                            and (float(i5d_arr[idx]) >= -500.0 or (float(f_arr[idx]) + float(t_arr[idx])) >= 0.0)
+                        ):
+                            wy_spring[idx] = True
+                            wy_spring_low[idx] = round(sp_win_low, 2)
+
+            # 模組 5A：短線因果堆積天數（統計突破前連續落在 40D POC ±9% 箱體內之交易日數）
+            if rpoc_p > 0:
+                c_days = 0
+                for k in range(idx - 1, max(-1, idx - WYCKOFF_RANGE_LOOKBACK - 1), -1):
+                    if abs(float(c_arr_w[k]) - rpoc_p) / rpoc_p <= WYCKOFF_CAUSE_BAND_HALF_PCT:
+                        c_days += 1
+                    else:
+                        break
+                wy_cause_days[idx] = c_days
+
+            # 模組 5B：主升鎖倉拉升標記（法人連買鎖碼＋沿 5MA 溫和縮量推升，供續抱診斷防誤判背離）
+            if (
+                c_i > float(ma60_arr[idx])
+                and c_i >= float(self._ma20[idx])
+                and c_i >= float(self._ma5[idx])
+                and c_i >= prev_c_i
+                and (0.45 <= v_ratio_20 <= 1.05)
+                and float(i5d_arr[idx]) >= 300.0
+                and (not bool(self._up_rej[idx]))
+                and (not wy_effort_div[idx])
+            ):
+                wy_lock_markup[idx] = True
+
+        self.df = self.df.copy()
+        self.df['Range_POC_40D'] = range_poc_40d
+        self.df['Range_POC_40D_Conc_Pct'] = range_poc_conc
+        self.df['Is_Wyckoff_Effort_Divergence'] = wy_effort_div
+        self.df['Is_Wyckoff_UTAD'] = wy_utad
+        self.df['Is_Wyckoff_SOW_LPSY'] = wy_sow_lpsy
+        self.df['Is_Wyckoff_Spring'] = wy_spring
+        self.df['Wyckoff_Cause_Days'] = wy_cause_days
+        self.df['Is_Wyckoff_Lock_Markup'] = wy_lock_markup
+
+        self._vol_ma20_arr = vol_ma20_arr
+        self._range_poc_40d_arr = range_poc_40d
+        self._wy_effort_div_arr = wy_effort_div
+        self._wy_utad_arr = wy_utad
+        self._wy_sow_lpsy_arr = wy_sow_lpsy
+        self._wy_spring_arr = wy_spring
+        self._wy_spring_low_arr = wy_spring_low
+        self._wy_cause_days_arr = wy_cause_days
+        self._wy_lock_markup_arr = wy_lock_markup
+        self._wy_ice_level_arr = wy_ice_level
+
     def _prepare_weekly_indicators(self):
         """合成週K線數據並計算週線趨勢"""
         if getattr(self, "_weekly_initialized", False):
@@ -1852,9 +2076,9 @@ class KaiserTradeEngine:
                     final_score = min(155, max(10, base_score + inst_adjs[i] + eff_inst_5d_adj + v119_probe_adj))
                     if sig_i == '底部糾結蓄勢 (準備突破)':
                         final_score = min(final_score, 125)
-                    # 🌟 v12.3 【破底翻位階溫和分流條款】：保留所有季線下破底翻活水股（絕不歸零），但若處於季線下且季線下彎，溫和封頂 118 分（把 120~155 分榜首讓給站上季線之真破繭/突破股）
-                    if sig_i == '破底翻強攻 (主流轉折起漲)' and (self._c[i] < self._ma60[i]) and (self._ma60_slope[i] < -0.05):
-                        final_score = min(final_score, 118)
+                    # 🌟 v12.4 修正案B-②【季線水下破底翻短打鎖】：回測顯示水下破底翻T+5勝率僅3.8%~4.3%，凡低於季線一律溫和封頂 112 分（限T+1~T+3短打，把皇冠區讓給站上季線強股）
+                    if sig_i == '破底翻強攻 (主流轉折起漲)' and (self._c[i] < self._ma60[i]):
+                        final_score = min(final_score, 112)
                     # 🌟 v12.2 【拔除牛皮死魚股霸榜條款】：當大盤強彈 (>=1.5%) 時，若個股無攻擊量 (<1.25x) 且相對強度嚴重落後 (RS <= -2.5%)，代表遭遇吸星大法抽水，強制封頂 78 分退居靜態觀察區！
                     if (self.market_pct >= 1.5) and (self._rs_val[i] <= -2.5) and (self._vol_ma5_ratio[i] < 1.25):
                         final_score = min(final_score, 78)
@@ -1870,21 +2094,70 @@ class KaiserTradeEngine:
                     if bool(self._climax_arr[i]):
                         if self.norm_regime == "🔴 逆風" or self._t5d[i] < 300:
                             final_score = min(final_score, STORM_OVERHEAT_CAP_SCORE)
-                    # 🌟 v11.8 【台泥/合庫金條款：無攻擊K表態之『主升段多頭排列』或高箱型未突破老牛強制封頂 80~82 分續抱區】
-                    if sig_i == '主升段多頭排列':
-                        final_score = min(final_score, TREND_HOLD_MAX_SCORE)
-                    elif bool(self._high_stag_arr[i]) and sig_i not in ('大底破繭 (長期整理突破)', '多頭蓄勢 (突破後回測支撐)'):
-                        final_score = min(final_score, HIGH_BOX_NON_BREAKOUT_CAP)
-                    # 🌟 v12.3.2 修正案A-②【康全電訊/德淵條款：季線正乖離 >= 35.0% 極端高空過熱股強制封頂 85 分，取消滿分資格】
-                    if self._ma60[i] > 0 and ((self._c[i] - self._ma60[i]) / self._ma60[i] * 100.0) >= 35.0:
-                        final_score = min(final_score, 85)
-                    # 🌟 v12.3.2 修正案A-③【零壹/友達條款：當日外資+投信合計實質轉賣 <= -500 張且投信未大買，強制封頂 120 分退出滿分皇冠區】
                     _f_sh_i = float(self._f_buy_arr[i]) if hasattr(self, '_f_buy_arr') else 0.0
                     _t_sh_i = float(self._t_buy_arr[i]) if hasattr(self, '_t_buy_arr') else 0.0
                     _f_lt_i = _f_sh_i / 1000.0 if abs(_f_sh_i) > 2000 else _f_sh_i
                     _t_lt_i = _t_sh_i / 1000.0 if abs(_t_sh_i) > 2000 else _t_sh_i
+                    _day_pct_i = ((self._c[i] - self._c[i - 1]) / self._c[i - 1] * 100.0) if (i > 0 and self._c[i - 1] > 0) else 0.0
+                    _bias60_i = ((self._c[i] - self._ma60[i]) / self._ma60[i] * 100.0) if self._ma60[i] > 0 else 0.0
+                    # 🌟 v12.4 修正案B-②【主升段多頭排列健康解封】：回測唯一T+5正報酬型態(勝率70%)，非高檔箱頂且乖離<=18%且法人未賣超解封至138分；否則維持舊封頂
+                    if sig_i == '主升段多頭排列':
+                        if (not bool(self._high_stag_arr[i])) and (_bias60_i <= 18.0) and ((_f_lt_i + _t_lt_i) >= 0.0 or self._t_cont_arr[i] >= 1):
+                            final_score = min(final_score, 138)
+                        else:
+                            final_score = min(final_score, TREND_HOLD_MAX_SCORE)
+                    elif bool(self._high_stag_arr[i]) and sig_i not in ('大底破繭 (長期整理突破)', '多頭蓄勢 (突破後回測支撐)'):
+                        final_score = min(final_score, HIGH_BOX_NON_BREAKOUT_CAP)
+                    # 🌟 v12.4 修正案B-②【挑戰前高假突破降溫】：回測T+1勝率僅9.1%，非帶量(>=1.5x)且溫和(<3.5%)者扣12分
+                    if '挑戰前高' in sig_i and not (self._vol_ma5_ratio[i] >= 1.5 and _day_pct_i < 3.5):
+                        final_score = max(10, final_score - 12)
+                    # 🌟 v12.4 修正案B-①【中長紅過熱懲罰閥 ＆ 溫水蓄勢獎勵】：單日漲+3.5%~+8.2%未鎖漲停(非ETF)扣20分封頂122分防隔日沖倒貨；溫水回測(-2%~+2.5%)加8分
+                    if (3.5 <= _day_pct_i <= 8.2) and not (code_str in CORE_LIQUID_ETFS):
+                        final_score = min(122, max(10, final_score - 20))
+                    elif (-2.0 <= _day_pct_i <= 2.5) and (self._c[i] > self._ma60[i]) and sig_i in ('多頭蓄勢 (突破後回測支撐)', '主升段多頭排列', '大底破繭 (長期整理突破)'):
+                        final_score = min(155, final_score + 8)
+                    # 🌟 v12.3.2 修正案A-②【康全電訊/德淵條款：季線正乖離 >= 35.0% 極端高空過熱股強制封頂 85 分，取消滿分資格】
+                    if _bias60_i >= 35.0:
+                        final_score = min(final_score, 85)
+                    # 🌟 v12.3.2 修正案A-③【零壹/友達條款：當日外資+投信合計實質轉賣 <= -500 張且投信未大買，強制封頂 120 分退出滿分皇冠區】
                     if (_f_lt_i + _t_lt_i) <= -500.0 and _t_lt_i < 100.0 and not (code_str in CORE_LIQUID_ETFS):
                         final_score = min(final_score, 120)
+
+                    # 🌟 v12.5.1 威科夫三大物理印記短線排雷與黃金坑加減權（實盤回測校準版；可透過 ENABLE_WYCKOFF_ENGINE 一鍵開關）
+                    if ENABLE_WYCKOFF_ENGINE:
+                        _v_ma20_i = float(self._vol_ma20_arr[i]) if self._vol_ma20_arr[i] > 0 else 1.0
+                        _v_r20_i = float(self._v[i]) / _v_ma20_i
+                        _c_days_sc = int(self._wy_cause_days_arr[i])
+                        _rpoc40_sc = float(self._range_poc_40d_arr[i])
+                        if bool(self._wy_utad_arr[i]):
+                            final_score = min(max(10, final_score - WYCKOFF_UTAD_PENALTY), WYCKOFF_UTAD_CAP)
+                        if bool(self._wy_effort_div_arr[i]):
+                            final_score = min(max(10, final_score - WYCKOFF_EFFORT_PENALTY), WYCKOFF_EFFORT_CAP)
+                        if bool(self._wy_sow_lpsy_arr[i]):
+                            final_score = min(final_score, WYCKOFF_LPSY_CAP)
+                        if (
+                            _c_days_sc < 5
+                            and (float(self._box_pos[i]) >= 65.0 or float(self._ma60_bias[i]) >= 10.0)
+                            and sig_i != '大底破繭 (長期整理突破)'
+                            and (not (is_etf_or_etn and self.is_tier1))
+                            and final_score > 0
+                        ):
+                            final_score = min(max(10, final_score - WYCKOFF_NO_CAUSE_PENALTY), WYCKOFF_NO_CAUSE_CAP)
+                        if bool(self._wy_spring_arr[i]) and (not bool(self._wy_utad_arr[i])) and (not bool(self._wy_effort_div_arr[i])) and (not bool(self._wy_sow_lpsy_arr[i])):
+                            _sp_cap = 135 if self._c[i] < self._ma60[i] else 155
+                            final_score = min(_sp_cap, final_score + WYCKOFF_SPRING_BONUS)
+                        if (
+                            _c_days_sc >= WYCKOFF_CAUSE_MIN_DAYS
+                            and _v_r20_i >= WYCKOFF_EFFORT_VOL_RATIO
+                            and sig_i in ('攻擊K線', '大底破繭 (長期整理突破)', '順勢強攻 (突破高點)')
+                            and self._c[i] > self._o[i]
+                            and float(self._close_str[i]) >= 0.65
+                            and (_rpoc40_sc <= 0.0 or self._c[i] >= _rpoc40_sc * 1.005)
+                            and float(self._ma60_slope[i]) >= -0.05
+                            and (not bool(self._wy_utad_arr[i]))
+                            and (not bool(self._wy_effort_div_arr[i]))
+                        ):
+                            final_score = min(155, final_score + WYCKOFF_CAUSE_BONUS)
             else:
                 final_score = base_score
             scores[i] = final_score
@@ -1947,6 +2220,11 @@ class KaiserTradeEngine:
                 overheat_note = f" (⚠️ 季線正乖離+{bias:.1f}%過大，嚴禁開盤追高，限回測防守)"
             else:
                 overheat_note = ""
+            _dp_note = ((self._c[i] - self._c[i - 1]) / self._c[i - 1] * 100.0) if (i > 0 and self._c[i - 1] > 0) else 0.0
+            if (3.5 <= _dp_note <= 8.2) and not (code_str in CORE_LIQUID_ETFS):
+                overheat_note += f" ⚠️【v12.4中長紅過熱警戒：單日已漲+{_dp_note:.1f}%未鎖漲停，回測隔日沖倒貨率高，嚴禁開盤追高】"
+            if sig == '破底翻強攻 (主流轉折起漲)' and (self._c[i] < self._ma60[i]):
+                overheat_note += " ⚡【v12.4水下破底翻：限T+1~T+3短打／禁波段SWING】"
             century_note = " ⚠️ 逼近整數大關 (嚴禁早盤追高，限回測支撐掛單)" if bool(self._near_century_arr[i]) else ""
             v119_note = ""
             if bool(self._fake_dt_arr[i]):
@@ -2124,11 +2402,37 @@ class KaiserTradeEngine:
                 else:
                     strat = f"➖ 觀望｜🔄【季線下雙向做T活水：5日均幅{atr5_val:.1f}%｜順向T待09:15後回測POC({poc_est_i:.2f}元)縮量站回紫線買子單；反向T遇早盤衝撞MVWAP({mvwap_est_i:.2f}元)反壓受阻先賣母單反向做T再低接】"
 
+
+            # 🌟 v12.5 威科夫三大物理印記與 40 日區間 POC 戰術標註（融入現有欄位，100% 維持 38/34 欄格式）
+            if ENABLE_WYCKOFF_ENGINE:
+                _rpoc40_i = float(self._range_poc_40d_arr[i])
+                _c_days_i = int(self._wy_cause_days_arr[i])
+                _v_ma20_s = float(self._vol_ma20_arr[i]) if self._vol_ma20_arr[i] > 0 else 1.0
+                _v_r20_s = float(self._v[i]) / _v_ma20_s
+                _dp_wy = ((self._c[i] - self._c[i - 1]) / self._c[i - 1] * 100.0) if (i > 0 and self._c[i - 1] > 0) else 0.0
+                if bool(self._wy_utad_arr[i]):
+                    strat += " 🚨【v12.5威科夫UTAD假突破派發：近3日創高後長黑跌回箱內，嚴禁追高】"
+                if bool(self._wy_effort_div_arr[i]):
+                    strat += f" ⚠️【v12.5努力與結果背離：爆量({_v_r20_s:.2f}x 20日均量)但實體極窄滯漲，高檔疑派發】"
+                if bool(self._wy_sow_lpsy_arr[i]):
+                    _ice_i = float(self._wy_ice_level_arr[i])
+                    strat += f" 🚪【v12.5疑LPSY最後逃生門：破冰線({_ice_i:.2f}元)後無量弱彈，嚴禁攤平或抄底】"
+                if bool(self._wy_spring_arr[i]):
+                    _spl_i = float(self._wy_spring_low_arr[i])
+                    strat += f" 🌱【v12.5威科夫Spring黃金坑：破40D箱底/POC({_rpoc40_i:.2f}元)洗盤強勢收回，防守鎖定Spring低點{_spl_i:.2f}元】"
+                if _c_days_i >= WYCKOFF_CAUSE_MIN_DAYS and _v_r20_s >= WYCKOFF_EFFORT_VOL_RATIO and sc > 0:
+                    strat += f" 🧱【因果飽滿：40D區間POC({_rpoc40_i:.2f}元)附近橫盤整理{_c_days_i}日帶量發動】"
+                elif _c_days_i < 5 and (float(self._box_pos[i]) >= 65.0 or float(self._ma60_bias[i]) >= 10.0) and sc > 0 and sig != "大底破繭 (長期整理突破)" and (not (is_etf_or_etn and self.is_tier1)):
+                    strat += f" ⚠️【v12.5.1無底急噴排雷(因果僅{_c_days_i}日)：扣15分/封頂95，防短線一日遊】"
+                if bool(self._wy_lock_markup_arr[i]):
+                    strat += f" 🔒【鎖倉拉升續抱：法人鎖碼縮量沿5MA推升(40D POC {_rpoc40_i:.2f}元)，勿誤判背離賣飛】"
+
             trade_mode_tags[i] = t_mode_tag
             is_dt_ready_flags[i] = dt_ready
             entry_strategies[i] = strat
             flow_tiers[i] = flow
 
+        self.df = self.df.copy()
         self.df['Trade_Mode_Tag'] = trade_mode_tags
         self.df['Is_DayTrade_Ready'] = is_dt_ready_flags
         self.df['EntryStrategy'] = entry_strategies

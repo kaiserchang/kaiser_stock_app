@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-k_radar.py)
-(Kaiser Kaiser 全市場掃描雷達 v12.6 全域戰情室・北極星雙輪驅動、主流破底翻與皇冠區淨化開源旗艦版 (Full-Market Scanner Radar v12.0 Deep Indigo Navy & Gold/Silver War Room UI/UX Flagship)
+Kaiser 全市場掃描雷達 v12.7 全域戰情室・北極星雙輪驅動、主流破底翻與皇冠區淨化開源旗艦版 (k_radar.py)
+(Kaiser Full-Market Scanner Radar v12.0 Deep Indigo Navy & Gold/Silver War Room UI/UX Flagship)
 ================================================================================
-版本：v12.6 北極星雙輪驅動・主流破底翻、季線下雙向做 T 與修正案 A 皇冠區淨化開源旗艦版 (2026-11-13 定版)
+版本：v12.7 北極星雙輪驅動・主流破底翻、季線下雙向做 T 與修正案 A 皇冠區淨化開源旗艦版 (2026-11-13 定版)
 核心視覺與工程設計：
 1. 【🎨 深藍・黑藍・靛藍底蘊 × 金銀雙金屬相映 (Deep Indigo & Gold/Silver)】：
    - 全域畫布：採用 `#0A0E1A` 深黑海軍藍搭配頂部午夜靛藍微光，沉穩靜謐、純粹高奢。
@@ -44,7 +44,7 @@ from scan_orchestrator import TaiwanStockDataFetcher
 # 1. 系統設定與存檔設定
 # ==========================================
 st.set_page_config(
-    page_title="Kaiser 北極星全市場掃描雷達 v12.6｜北極星雙輪驅動・主流破底翻與皇冠區淨化開源旗艦版",
+    page_title="Kaiser 北極星全市場掃描雷達 v12.7｜北極星雙輪驅動・主流破底翻與皇冠區淨化開源旗艦版",
     page_icon="📡",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -1111,7 +1111,7 @@ with st.sidebar:
     st.markdown("""
     <div style="background: linear-gradient(135deg, #16203D 0%, #0E1629 52%, #2E2209 100%); border: 1.5px solid #D4AF37; border-radius: 11px; padding: 9px 12px; margin-top: 0px; margin-bottom: 14px; text-align: center; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7), 0 0 14px rgba(212, 175, 55, 0.25);">
         <div style="font-size: 0.68rem; color: #94A3B8; font-weight: 800; letter-spacing: 1.2px;">DARK LUXURY WAR ROOM</div>
-        <div style="font-size: 1.08rem; color: #FFFFFF; font-weight: 900; margin: 2px 0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);"><span style="color:#D4AF37;">👑 Kaiser</span> v12.6 開源旗艦版</div>
+        <div style="font-size: 1.08rem; color: #FFFFFF; font-weight: 900; margin: 2px 0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);"><span style="color:#D4AF37;">👑 Kaiser</span> v12.7 開源旗艦版</div>
         <div style="font-size: 0.72rem; color: #CBD5E1; font-weight: 700;">主流破底翻・子母單專武・34欄旗艦</div>
     </div>
     """, unsafe_allow_html=True)
@@ -1296,7 +1296,7 @@ if analyze_btn or resume_btn:
             if getattr(fetcher, 'official_quotes_date', None):
                 inst_cnt = len(fetcher.institutional_cache.get(fetcher.default_inst_date, {})) if getattr(fetcher, 'default_inst_date', None) else 0
                 days_cnt = len(getattr(fetcher, 'recent_5d_inst_dates', [])) or 1
-                st.success(f"🏛️ **【v12.6 官方雙核校正 ＆ 近 {days_cnt} 日三大法人序列預載完成】**：已同步最新交易日【`{fetcher.official_quotes_date}`】，預載 {len(fetcher.official_quotes):,} 檔上市/上櫃行情（啟動 `.TW`/`.TWO` 智慧直連）與 {inst_cnt:,} 檔近 {days_cnt} 日三大法人買賣超序列！")
+                st.success(f"🏛️ **【v12.7 官方雙核校正 ＆ 近 {days_cnt} 日三大法人序列預載完成】**：已同步最新交易日【`{fetcher.official_quotes_date}`】，預載 {len(fetcher.official_quotes):,} 檔上市/上櫃行情（啟動 `.TW`/`.TWO` 智慧直連）與 {inst_cnt:,} 檔近 {days_cnt} 日三大法人買賣超序列！")
 
         pre_scan_market = get_market_regime() or {}
         cur_market_pct = float(pre_scan_market.get("pct", 0.0))
@@ -1325,7 +1325,7 @@ if analyze_btn or resume_btn:
                     formatted_signal = get_formatted_signal(score, raw_signal, above_ma60)
 
                     market_date_val = str(df.index[-1]).split(' ')[0] if len(df) > 0 else '未知'
-                # 🛡️ v12.6 停牌/下市殭屍股與當日停牌舊K棒雙重防呆 (2867三商壽/4174浩鼎條款)
+                # 🛡️ v12.7 停牌/下市殭屍股與當日停牌舊K棒雙重防呆 (2867三商壽/4174浩鼎條款)
                 ref_mkt_date = getattr(fetcher, 'official_quotes_date', None)
                 is_halted_today = False
                 if ref_mkt_date and market_date_val != '未知':
@@ -1468,7 +1468,7 @@ if analyze_btn or resume_btn:
                 completed_count += 1
                 if completed_count % ui_update_step == 0 or completed_count == total_stocks:
                     progress_bar.progress(completed_count / total_stocks)
-                    status_text.text(f"🚀 v12.6 全域戰情室極速掃描進度 ({completed_count} / {total_stocks})...")
+                    status_text.text(f"🚀 v12.7 全域戰情室極速掃描進度 ({completed_count} / {total_stocks})...")
 
                 if completed_count % BATCH_SIZE == 0 or completed_count == total_stocks:
                     if all_results:
@@ -1570,7 +1570,7 @@ st.markdown(f"""
     <div>
         <div class="kaiser-hero-title">
             <span>📡 Kaiser 北極星全市場掃描雷達</span>
-            <span class="kaiser-royal-badge">👑 v12.6 北極星雙輪・主流破底翻與皇冠區淨化開源旗艦版</span>
+            <span class="kaiser-royal-badge">👑 v12.7 北極星雙輪・主流破底翻與皇冠區淨化開源旗艦版</span>
         </div>
         <div class="kaiser-hero-sub">
             <span style="color:#D4AF37;">⚡ 北極星雙輪(波段+當沖雙棲探針)</span> ｜ <span style="color:#00F0FF;">🐸 雷老闆大戶前期三大探針</span> ｜ <span style="color:#FFFFFF;">🔥 謝佳穎主控量價 ＆ NumPy 百倍渦輪</span>
@@ -2066,9 +2066,9 @@ with tab_radar:
 with tab_strengths:
     st.markdown("""
     <div class="feature-card" style="border-top-color: #D4AF37;">
-        <h3>⚡ 護城河一：NumPy 1D 零拷貝極速渦輪、官方雙核智慧直連 ＆ v12.6 皇冠區四大淨化條款 (v11.7 ~ v12.6 核心)</h3>
+        <h3>⚡ 護城河一：NumPy 1D 零拷貝極速渦輪、官方雙核智慧直連 ＆ v12.7 皇冠區四大淨化條款 (v11.7 ~ v12.7 核心)</h3>
         <p style="color: #FFFFFF; line-height: 1.65; font-size: 0.96rem;">
-            傳統開源選股程式掃描台股全市場 2,158 檔往往需耗時 15～25 分鐘，且常因 Yahoo Finance 漏抓最新 K 棒或 FinMind 限流而失真。Kaiser v12.6 從底層徹底重構四大效能引擎與皇冠區防呆濾網（含停牌舊行情自動歸零、高乖離/禁當沖封頂 85 分、跌破 POC 反壓與當日法人轉賣封頂、以及在手庫存收站 POC 鐵底跨日 T 優先瘦身指引）：
+            傳統開源選股程式掃描台股全市場 2,158 檔往往需耗時 15～25 分鐘，且常因 Yahoo Finance 漏抓最新 K 棒或 FinMind 限流而失真。Kaiser v12.7 從底層徹底重構四大效能引擎與皇冠區防呆濾網（含停牌舊行情自動歸零、高乖離/禁當沖封頂 85 分、跌破 POC 反壓與當日法人轉賣封頂、以及在手庫存收站 POC 鐵底跨日 T 優先瘦身指引）：
         </p>
         <ul style="color: #CBD5E1; line-height: 1.7; font-size: 0.94rem;">
             <li><b style="color:#D4AF37;">NumPy 1D 陣列化與 <code>latest_only</code> 極速通道</b>：保留完整 400 天歷史 K 線計算均線、20日 MVWAP、60日套牢 AVWAP 與近 40 日箱型，但將逐列 <code>.iloc</code> 全面改寫為 NumPy 1D 零拷貝陣列，單檔純 CPU 運算由 <code>4,400 ms</code> 驟降至 <code>&lt; 45 ms</code>（<b>純運算提速逾 100 倍</b>，且與全序列模式 100.00% 零誤差對齊）。</li>
@@ -2218,7 +2218,7 @@ with tab_disclaimer:
     <div class="feature-card" style="border-top-color: #D4AF37;">
         <h3>📜 系統版本演進日誌 (Changelog v10.0 ~ v12.3.2)</h3>
         <ul style="color: #CBD5E1; line-height: 1.75; font-size: 0.93rem;">
-            <li><b style="color:#D4AF37;">👑 v12.6 修正案A皇冠區淨化條款・停牌歸零與當日法人轉賣封頂開源旗艦版 (2026-11-13)</b>：
+            <li><b style="color:#D4AF37;">👑 v12.7 修正案A皇冠區淨化條款・停牌歸零與當日法人轉賣封頂開源旗艦版 (2026-11-13)</b>：
                 <ul>
                     <li><b>條款 ①【4174 浩鼎條款 — 停牌/非當日最新行情自動歸零移入觀望】</b>：自動比對批次最新交易基準日 (<code>market_latest_date</code>)，凡個股行情日期落後 1～5 天（當日停牌或未更新），推薦分數強制歸零 (<code>0分</code>)、標記 <code>⏸️ 停牌/非當日行情</code> 並自動移回觀望清單。</li>
                     <li><b>條款 ②【8089 康全電訊 / 4720 德淵條款 — 極端高乖離 &ge;35% 強制封頂降級】</b>：季線正乖離 <code>&ge;35.0%</code> 之極端高空過熱股強制封頂 <code>&le; 85 分</code>，徹底踢出 155 分皇冠區。</li>

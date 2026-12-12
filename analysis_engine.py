@@ -232,6 +232,12 @@ EP86_KD_FIRST_OVERBOUGHT_PENALTY = 10   # 剛進 KD>80（未滿3日鈍化）扣�
 EP86_FLOOR_VOL_MULT = 2.0               # 地板股急殺爆量倍數（實證 2.0x 全面勝過 1.8x）
 EP86_FLOOR_QUANTILE = 0.05              # 月線負乖離 95% 極端地板分位（優先2年480日、不足退1年240日）
 
+# 🌟 v12.7 230 筆歷史戰令實證「攻擊股低接兩刀切 ＆ 破底翻降權 ＆ 健康主升段解封」常數（2026-12-12 定案）
+REBOUND_BELOW_MA60_CAP_SCORE = 88       # 季線下非 ETF 破底翻封頂 88 分（實證 T+5 勝率僅 7.1%、觸損 68.2%；退居短打觀察池不霸佔 TOP 3+2）
+REBOUND_ABOVE_MA60_CAP_SCORE = 115      # 季線上非 ETF 破底翻溫和封頂 115 分（實證 T+5 勝率僅 27.3%，不再搶走 120~155 皇冠區）
+MAIN_UPTREND_HEALTHY_CAP_SCORE = 125    # 健康主升段多頭排列（季線上、乖離<=18%、法人未賣超、無 UTAD/LPSY）豁免高檔箱頂 82 分鎖，解封至 125 分
+MAIN_UPTREND_HEALTHY_BASE_BOOST = 22    # 健康主升段基礎分加權（補足 base=80 過低問題，使其能與多頭蓄勢/大底破繭公平競爭）
+
 
 def _compute_daily_range_poc(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray, vols: np.ndarray, bins: int = 24):
     """
@@ -2204,9 +2210,12 @@ class KaiserTradeEngine:
                     final_score = min(155, max(10, base_score + inst_adjs[i] + eff_inst_5d_adj + v119_probe_adj))
                     if sig_i == '底部糾結蓄勢 (準備突破)':
                         final_score = min(final_score, 125)
-                    # 🌟 v12.4 修正案B-②【季線水下破底翻短打鎖】：回測顯示水下破底翻T+5勝率僅3.8%~4.3%，凡低於季線一律溫和封頂 112 分（限T+1~T+3短打，把皇冠區讓給站上季線強股）
-                    if sig_i == '破底翻強攻 (主流轉折起漲)' and (self._c[i] < self._ma60[i]):
-                        final_score = min(final_score, 112)
+                    # 🌟 v12.7 修正案E【破底翻兩層降權鎖】：230筆實證季線下破底翻T+5勝率僅7.1%(觸損68.2%)、季線上27.3%，非核心ETF強制分層封頂(水下88/水上115)
+                    if sig_i == '破底翻強攻 (主流轉折起漲)' and (code_str not in CORE_LIQUID_ETFS):
+                        if self._c[i] < self._ma60[i]:
+                            final_score = min(final_score, REBOUND_BELOW_MA60_CAP_SCORE)
+                        else:
+                            final_score = min(final_score, REBOUND_ABOVE_MA60_CAP_SCORE)
                     # 🌟 v12.2 【拔除牛皮死魚股霸榜條款】：當大盤強彈 (>=1.5%) 時，若個股無攻擊量 (<1.25x) 且相對強度嚴重落後 (RS <= -2.5%)，代表遭遇吸星大法抽水，強制封頂 78 分退居靜態觀察區！
                     if (self.market_pct >= 1.5) and (self._rs_val[i] <= -2.5) and (self._vol_ma5_ratio[i] < 1.25):
                         final_score = min(final_score, 78)
@@ -2228,10 +2237,15 @@ class KaiserTradeEngine:
                     _t_lt_i = _t_sh_i / 1000.0 if abs(_t_sh_i) > 2000 else _t_sh_i
                     _day_pct_i = ((self._c[i] - self._c[i - 1]) / self._c[i - 1] * 100.0) if (i > 0 and self._c[i - 1] > 0) else 0.0
                     _bias60_i = ((self._c[i] - self._ma60[i]) / self._ma60[i] * 100.0) if self._ma60[i] > 0 else 0.0
-                    # 🌟 v12.4 修正案B-②【主升段多頭排列健康解封】：回測唯一T+5正報酬型態(勝率70%)，非高檔箱頂且乖離<=18%且法人未賣超解封至138分；否則維持舊封頂
+                    # 🌟 v12.7 修正案E【健康主升段豁免高檔箱頂82分死鎖】：230筆實證主升段T+5勝率80%(觸損20%)；沿5MA推升原本就處近40日高區，凡季線之上、乖離<=18%、法人未賣超且無威科夫派發者豁免82分鎖並補權至125分
+                    _is_healthy_main_up_i = False
                     if sig_i == '主升段多頭排列':
-                        if (not bool(self._high_stag_arr[i])) and (_bias60_i <= 18.0) and ((_f_lt_i + _t_lt_i) >= 0.0 or self._t_cont_arr[i] >= 1):
-                            final_score = min(final_score, 138)
+                        _no_wy_dist_i = (not bool(self._wy_utad_arr[i])) and (not bool(self._wy_effort_div_arr[i])) and (not bool(self._wy_sow_lpsy_arr[i]))
+                        if (self._c[i] > self._ma60[i]) and (_bias60_i <= 18.0) and ((_f_lt_i + _t_lt_i) >= 0.0 or self._t_cont_arr[i] >= 1) and _no_wy_dist_i:
+                            _is_healthy_main_up_i = True
+                            # 若因高檔箱頂被扣過20分，先補回並給予健康主升段加權，封頂125分
+                            _box_refund_i = 20 if bool(self._high_stag_arr[i]) else 0
+                            final_score = min(MAIN_UPTREND_HEALTHY_CAP_SCORE, final_score + _box_refund_i + MAIN_UPTREND_HEALTHY_BASE_BOOST)
                         else:
                             final_score = min(final_score, TREND_HOLD_MAX_SCORE)
                     elif bool(self._high_stag_arr[i]) and sig_i not in ('大底破繭 (長期整理突破)', '多頭蓄勢 (突破後回測支撐)'):
@@ -2277,7 +2291,7 @@ class KaiserTradeEngine:
                         if (
                             _c_days_sc >= WYCKOFF_CAUSE_MIN_DAYS
                             and _v_r20_i >= WYCKOFF_EFFORT_VOL_RATIO
-                            and sig_i in ('攻擊K線', '大底破繭 (長期整理突破)', '順勢強攻 (突破高點)')
+                            and sig_i in ('攻擊K線', '攻擊K線 (扭轉突破)', '大底破繭 (長期整理突破)')
                             and self._c[i] > self._o[i]
                             and float(self._close_str[i]) >= 0.65
                             and (_rpoc40_sc <= 0.0 or self._c[i] >= _rpoc40_sc * 1.005)
@@ -2301,6 +2315,15 @@ class KaiserTradeEngine:
                             final_score = min(155, final_score + EP86_BB_SQUEEZE_BONUS)
                         if _bbr_sc >= EP86_BB_OVERHEAT_RANK and _kd_st_sc == "高檔超買":
                             final_score = max(10, final_score - EP86_KD_FIRST_OVERBOUGHT_PENALTY)
+
+                    # 🌟 v12.7 終極封頂護欄（防止威科夫 Spring／布林壓縮加分將非 ETF 破底翻再次推回皇冠區）
+                    if sig_i == '破底翻強攻 (主流轉折起漲)' and (code_str not in CORE_LIQUID_ETFS):
+                        if self._c[i] < self._ma60[i]:
+                            final_score = min(final_score, REBOUND_BELOW_MA60_CAP_SCORE)
+                        else:
+                            final_score = min(final_score, REBOUND_ABOVE_MA60_CAP_SCORE)
+                    elif sig_i == '主升段多頭排列' and _is_healthy_main_up_i:
+                        final_score = min(final_score, MAIN_UPTREND_HEALTHY_CAP_SCORE)
             else:
                 final_score = base_score
             scores[i] = final_score
@@ -2366,8 +2389,8 @@ class KaiserTradeEngine:
             _dp_note = ((self._c[i] - self._c[i - 1]) / self._c[i - 1] * 100.0) if (i > 0 and self._c[i - 1] > 0) else 0.0
             if (3.5 <= _dp_note <= 8.2) and not (code_str in CORE_LIQUID_ETFS):
                 overheat_note += f" ⚠️【v12.4中長紅過熱警戒：單日已漲+{_dp_note:.1f}%未鎖漲停，回測隔日沖倒貨率高，嚴禁開盤追高】"
-            if sig == '破底翻強攻 (主流轉折起漲)' and (self._c[i] < self._ma60[i]):
-                overheat_note += " ⚡【v12.4水下破底翻：限T+1~T+3短打／禁波段SWING】"
+            if sig == '破底翻強攻 (主流轉折起漲)' and (self._c[i] < self._ma60[i]) and (code_str not in CORE_LIQUID_ETFS):
+                overheat_note += " ⚡【v12.7水下破底翻封頂88：230筆實證T+5勝率僅7.1%，限T+0短打反彈觀察／嚴禁B-1接刀與波段】"
             century_note = " ⚠️ 逼近整數大關 (嚴禁早盤追高，限回測支撐掛單)" if bool(self._near_century_arr[i]) else ""
             v119_note = ""
             if bool(self._fake_dt_arr[i]):
@@ -2397,7 +2420,7 @@ class KaiserTradeEngine:
                 if is_etf_or_etn and self.is_tier1:
                     strat = f"🔥 軌道 A/T+0：權值核心ETF破底翻強攻 (站上5MA且投信/權值買盤護航，09:15後站穩當日紫線VWAP准打日內T+0母子雙單；0050跨日子單逢高排隊瘦身){overheat_note}{century_note}"
                 else:
-                    strat = f"🔥 軌道 B-1/A：主流破底翻第一根起漲 (跌深站回5MA且法人連買鎖碼/強鎖漲停，次日09:15確認站穩當日紫線VWAP與昨日POC鐵底右側狙擊，防守設紅K低點){overheat_note}{century_note}"
+                    strat = f"🔥 軌道 T+0觀察：破底翻反彈觀察 (⚠️【v12.7破底翻降權禁接刀：230筆實證T+5勝率僅16%】僅限次日09:15站穩當日紫線VWAP與昨日POC右側短打T+0、13:20必平；若開低壓水下嚴禁轉B-1接刀或改抱波段){overheat_note}{century_note}"
             elif sig == "底部糾結蓄勢 (準備突破)":
                 flow = "底部蓄勢待發"
                 strat = f"🌱 軌道 B-1/A：底部均線糾結蓄勢 (近25日箱型收斂且法人鎖碼吃貨，兵臨頸線城下！盯緊帶量 >=1.382x 突破頸線第一根紅K狙擊或貼近MVWAP低接){overheat_note}{century_note}"
@@ -2427,10 +2450,18 @@ class KaiserTradeEngine:
                     strat = "【⚠️ 觀察指標：低流動性ETF/ETN】(日量稀少五檔真空，僅供大盤板塊觀察，嚴禁追價防滑價)"
             elif sig == "主升段多頭排列" or bool(self._high_stag_arr[i]):
                 flow = "主升段續抱"
-                if bool(self._high_stag_arr[i]):
-                    strat = f"📈 軌道 A：高檔波段續抱區 (位處近40日箱頂 >=78% 反壓或連漲末段，在手底倉續抱守10MA，新倉嚴禁追高接刀！){overheat_note}{century_note}"
+                _bias60_st = ((self._c[i] - self._ma60[i]) / self._ma60[i] * 100.0) if self._ma60[i] > 0 else 99.0
+                _f_s_i = float(self._f_buy_arr[i]) if hasattr(self, '_f_buy_arr') else 0.0
+                _t_s_i = float(self._t_buy_arr[i]) if hasattr(self, '_t_buy_arr') else 0.0
+                _f_l_i = _f_s_i / 1000.0 if abs(_f_s_i) > 2000 else _f_s_i
+                _t_l_i = _t_s_i / 1000.0 if abs(_t_s_i) > 2000 else _t_s_i
+                _no_wy_st = (not bool(self._wy_utad_arr[i])) and (not bool(self._wy_effort_div_arr[i])) and (not bool(self._wy_sow_lpsy_arr[i]))
+                if sig == "主升段多頭排列" and (self._c[i] > self._ma60[i]) and (_bias60_st <= 18.0) and ((_f_l_i + _t_l_i) >= 0.0 or self._t_cont_arr[i] >= 1) and _no_wy_st:
+                    strat = f"📈 軌道 B-1/A：健康主升段多頭 (四線多頭沿5MA推進、季線乖離{_bias60_st:+.1f}%<=18%且法人護航，T+1溫和回測-3%內守5MA/VWAP可B-1低接，禁開高盲追){overheat_note}{century_note}"
+                elif bool(self._high_stag_arr[i]):
+                    strat = f"📈 軌道 A：高檔波段續抱區 (位處近40日箱頂 >=78% 反壓或乖離偏高，在手底倉續抱守10MA，新倉嚴禁追高接刀！){overheat_note}{century_note}"
                 else:
-                    strat = f"📈 軌道 A：持股續抱 (四線多頭排列沿 5MA 推進，無當日突破量僅供在手底倉續抱，新倉勿追高){overheat_note}{century_note}"
+                    strat = f"📈 軌道 A：持股續抱 (四線多頭排列沿 5MA 推進，待量縮回測守支撐再評估，新倉勿追高){overheat_note}{century_note}"
             elif sc >= 100:
                 flow = "新起漲先鋒"
                 if sig == "大底破繭 (長期整理突破)":
@@ -2438,10 +2469,10 @@ class KaiserTradeEngine:
                 elif self.is_tier1:
                     haven_tag = " 🛡️【逆風低乖離避風港】" if bool(self._safe_haven_arr[i]) else ""
                     fresh_tag = " 🌱【季線低位階首根起漲】" if bool(self._fresh_lb_arr[i]) else ""
-                    strat = f"🚀 軌道 A：波段推進{haven_tag}{fresh_tag} (09:15後確認站穩當日VWAP水上試單；在手良駒遇早盤急殺待09:15後縮量站回VWAP可買1張子單做T降成本){overheat_note}{century_note}"
+                    strat = f"🚀 軌道 T+0/A：權值順勢強攻{haven_tag}{fresh_tag} (⚡【v12.7純動能順勢T+0：僅限09:15後確認站穩當日VWAP水上順勢操作，若開低壓水下嚴禁轉B-1接刀】；在手良駒另依防守雙燈做T){overheat_note}{century_note}"
                 else:
                     fresh_tag = " 🌱【季線低位階首根起漲】" if bool(self._fresh_lb_arr[i]) else ""
-                    strat = f"⚡ 軌道 B：敏捷狙擊{fresh_tag} (09:15後B-1回測發動K 1/2 且站穩當日VWAP承接，早盤浮盈+1.2%~1.5%觸發晶技條款鎖利/移保本){overheat_note}{century_note}"
+                    strat = f"⚡ 軌道 T+0：純動能順勢強攻{fresh_tag} (⚠️【v12.7兩刀切禁接刀：230筆實證順勢強攻T+1收黑低接勝率僅13.9%/觸損75%】僅限T+1 09:15後站穩VWAP順勢短打、早盤浮盈+1.2%~1.5%鎖利且13:20必平；若開低壓水下嚴禁轉B-1接刀或改抱波段){overheat_note}{century_note}"
             elif sc >= 75:
                 flow = "主升段續抱"
                 strat = f"📈 軌道 A：持股續抱 (沿 5MA 推進，波段防守點設 10MA 或保本線){overheat_note}{century_note}"
@@ -2587,6 +2618,31 @@ class KaiserTradeEngine:
                     strat += f" 🔥【v12.6布林過熱({_bbr_s:+.1f})+KD剛進>80(扣10分)：實證觸損70%，嚴禁開盤追高】"
                 elif _bbr_s >= EP86_BB_OVERHEAT_RANK and _kd_st_s == "高檔鈍化" and sc > 0:
                     strat += f" ⚡【v12.6布林過熱({_bbr_s:+.1f})+KD連3日鈍化：隔日易洗盤禁追開高，但T+5強勢限等B-1回測】"
+
+            # 🌟 v12.7 修正案E：230筆歷史戰令實證「攻擊股 T+1 低接兩刀切」統一分流標註
+            if sc > 0 and (not (is_etf_or_etn and self.is_tier1)):
+                _is_above_ma60_v127 = (c_curr_val > float(self._ma60[i]))
+                _is_b1_pool_v127 = _is_above_ma60_v127 and (sig in (
+                    "主升段多頭排列",
+                    "多頭蓄勢 (突破後回測支撐)",
+                    "大底破繭 (長期整理突破)",
+                    "底部糾結蓄勢 (準備突破)",
+                ))
+                _is_pure_mom_v127 = (sig in (
+                    "攻擊K線",
+                    "攻擊K線 (扭轉突破)",
+                    "破底翻強攻 (主流轉折起漲)",
+                )) or (not _is_above_ma60_v127)
+                if _is_b1_pool_v127:
+                    if "[🎯B-1優先池]" not in t_mode_tag:
+                        t_mode_tag = f"[🎯B-1優先池] {t_mode_tag}"
+                    if "v12.7趨勢蓄勢B-1優先池" not in strat:
+                        strat += " 🎯【v12.7趨勢蓄勢B-1優先池：230筆實證唯一正期望值低接池，T+1溫和回測-3%內守支撐/VWAP可低接】"
+                elif _is_pure_mom_v127:
+                    if "[⚡純動能T+0・禁B-1接刀]" not in t_mode_tag:
+                        t_mode_tag = f"[⚡純動能T+0・禁B-1接刀] {t_mode_tag}"
+                    if ("禁接刀" not in strat) and ("嚴禁轉B-1接刀" not in strat):
+                        strat += " ⚠️【v12.7兩刀切禁接刀：純動能/水下標的僅限T+1站穩VWAP順勢T+0短打，開低壓水下嚴禁轉B-1接刀】"
 
             trade_mode_tags[i] = t_mode_tag
             is_dt_ready_flags[i] = dt_ready

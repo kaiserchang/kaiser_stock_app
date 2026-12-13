@@ -2643,6 +2643,9 @@ class KaiserTradeEngine:
                         t_mode_tag = f"[⚡純動能T+0・禁B-1接刀] {t_mode_tag}"
                     if ("禁接刀" not in strat) and ("嚴禁轉B-1接刀" not in strat):
                         strat += " ⚠️【v12.7兩刀切禁接刀：純動能/水下標的僅限T+1站穩VWAP順勢T+0短打，開低壓水下嚴禁轉B-1接刀】"
+                else:
+                    if "[🔋蓄力觀察池]" not in t_mode_tag:
+                        t_mode_tag = f"[🔋蓄力觀察池] {t_mode_tag}"
 
             trade_mode_tags[i] = t_mode_tag
             is_dt_ready_flags[i] = dt_ready

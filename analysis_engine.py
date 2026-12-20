@@ -238,6 +238,93 @@ REBOUND_ABOVE_MA60_CAP_SCORE = 115      # 季線上非 ETF 破底翻溫和封頂
 MAIN_UPTREND_HEALTHY_CAP_SCORE = 125    # 健康主升段多頭排列（季線上、乖離<=18%、法人未賣超、無 UTAD/LPSY）豁免高檔箱頂 82 分鎖，解封至 125 分
 MAIN_UPTREND_HEALTHY_BASE_BOOST = 22    # 健康主升段基礎分加權（補足 base=80 過低問題，使其能與多頭蓄勢/大底破繭公平競爭）
 
+# 🌟 v12.8 實戰精準校準補丁（藥華藥/信邦條款・5日過熱快閃・盤前預期回測甜價帶・在手庫存收站/收貼POC語意精準化，2026-12-20 定案）
+MAIN_UPTREND_MIN_MA60_SLOPE = -0.05     # [P0 藥華藥/信邦條款] 健康主升段豁免 82 分鎖與 +22 加權，必備「季線5日斜率 >= -0.05」（防季線仍明顯下彎之反彈誤解封）
+RET_5D_APPEND_MIN_PCT = 15.0            # [P1 5日累計漲幅標註門檻] 近 5 日累計漲幅 >= 15.0% 時，於箱型結構標籤補掛「｜5日+XX.X%」
+RET_5D_OVERHEAT_FLASH_PCT = 20.0        # [P1 過熱快閃禁留倉門檻] 近 5 日累計漲幅 >= 20.0%（對齊哨兵 v5.4.5+ 升級#6）
+BB_RANK_OVERHEAT_FLASH_MIN = 9.0        # [P1 過熱快閃布林門檻] BB_Rank >= +9.0（極端布林過熱，對齊哨兵升級#6）
+INV_POC_WARM_BUFFER_PCT = 0.003         # [P2 收站/收貼POC語意精準化] 收盤 >= POC 稱「收站POC鐵底」；低於 POC 但於 -0.3% 內稱「收貼POC溫水區」
+
+
+def _round_tw_tick_v128(price: float) -> float:
+    """依台股升降單位對齊甜價帶數值，確保掛單價位可直接對接哨兵"""
+    if price <= 0 or not np.isfinite(price):
+        return 0.0
+    if price < 10.0:
+        step = 0.01
+    elif price < 50.0:
+        step = 0.05
+    elif price < 100.0:
+        step = 0.1
+    elif price < 500.0:
+        step = 0.5
+    elif price < 1000.0:
+        step = 1.0
+    else:
+        step = 5.0
+    return round(round(price / step) * step, 2)
+
+
+def _compute_b1_sweet_zone(
+    close_p: float,
+    ma5_p: float = 0.0,
+    mvwap20_p: float = 0.0,
+    poc_day_p: float = 0.0,
+    poc_40d_p: float = 0.0,
+    bar_low_p: float = 0.0,
+    bar_open_p: float = 0.0,
+):
+    """
+    🌟 v12.8 [P1] 自動估算「盤前預期回測甜價帶」(low, high)：
+    對齊哨兵 v5.4.5+ 升級#4 / Bug#19，為 [🎯B-1優先池] 與 [🔋蓄力觀察池] 標的，
+    結合當日 POC / 40D 區間 POC / 20日 MVWAP / MA5 / 當日低點與紅K中軸，
+    推算次日溫和回測 -0.5% ~ -3.5% 之實戰承接帶，避免早盤跳空追高。
+    """
+    if close_p <= 0 or not np.isfinite(close_p):
+        return 0.0, 0.0
+
+    min_bound = close_p * 0.945
+    max_bound = close_p * 0.996
+
+    candidates = []
+    for v in (poc_day_p, poc_40d_p, mvwap20_p, ma5_p, bar_low_p):
+        if v and np.isfinite(v) and (min_bound <= v <= max_bound):
+            candidates.append(float(v))
+    if bar_open_p and np.isfinite(bar_open_p) and close_p > bar_open_p * 1.015:
+        mid_p = 0.5 * (float(bar_open_p) + float(close_p))
+        if min_bound <= mid_p <= max_bound:
+            candidates.append(mid_p)
+
+    if len(candidates) >= 2:
+        # 優先取最靠近收盤價的前 3 個有效支撐錨點，避免極端遠離的單一均線拉寬區間
+        candidates_sorted = sorted(candidates, reverse=True)[:3]
+        raw_high = min(close_p * 0.994, max(candidates_sorted))
+        raw_low = max(close_p * 0.960, min(candidates_sorted))
+        if raw_high - raw_low < close_p * 0.006:
+            raw_low = max(close_p * 0.960, raw_high * 0.986)
+    elif len(candidates) == 1:
+        a = candidates[0]
+        if a >= close_p * 0.985:
+            raw_high = min(close_p * 0.994, a)
+            raw_low = max(close_p * 0.965, a * 0.985)
+        else:
+            raw_low = max(close_p * 0.960, a)
+            raw_high = min(close_p * 0.994, max(a * 1.012, close_p * 0.988))
+    else:
+        # 無均線/POC落於近端支撐窗內時，採標準溫和回測帶 (-2.5% ~ -1.0%)
+        raw_low = close_p * 0.975
+        raw_high = close_p * 0.990
+
+    low_p = _round_tw_tick_v128(raw_low)
+    high_p = _round_tw_tick_v128(raw_high)
+    if high_p >= close_p:
+        high_p = _round_tw_tick_v128(close_p * 0.993)
+    if low_p >= high_p:
+        low_p = _round_tw_tick_v128(high_p * 0.985)
+    if low_p >= high_p:
+        low_p = round(max(0.01, high_p - 0.05), 2)
+    return low_p, high_p
+
 
 def _compute_daily_range_poc(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray, vols: np.ndarray, bins: int = 24):
     """
@@ -1462,13 +1549,21 @@ class KaiserTradeEngine:
             if _liq_ok and (_b20 <= _fl) and (_vr20 >= EP86_FLOOR_VOL_MULT) and (not _is_ld):
                 floor_buy_flags[_fi] = True
 
+        # 🌟 v12.8 [P1] 計算 5 日累計漲幅 (ret_5d)，零新增欄位整合至箱型結構標籤 (>=15%) 與策略過熱快閃警示 (>=20% 或 BB>=+9.0)
+        _c_shift5 = _c_s.shift(5)
+        _ret5d_arr = np.where((_c_shift5 > 0) & _c_shift5.notna(), (_c_s / _c_shift5 - 1.0) * 100.0, 0.0)
+        _ret5d_arr = np.nan_to_num(_ret5d_arr, nan=0.0)
+
+        # 無痛收納進既有「箱型結構標籤」欄位（不增加 CSV 欄數，100% 維持 38/34 欄相容）
         if ENABLE_EP86_ENGINE and 'Box_Structure_Tag' in self.df.columns:
             _base_box_tags = self.df['Box_Structure_Tag'].astype(str).tolist()
             for _bi in range(n):
                 if _bi >= max(0, n - 5) or (not getattr(self, 'latest_only', False)):
                     _bbr_v = float(_bb_rank_arr[_bi])
                     _bb_icon = "🔥" if _bbr_v >= EP86_BB_OVERHEAT_RANK else ("🧊" if _bbr_v <= -8.0 else "")
-                    _base_box_tags[_bi] = f"{_base_box_tags[_bi]}｜布林{_bb_icon}{_bbr_v:+.1f}({bb_state_arr[_bi]})｜KD({_k9_arr[_bi]:.0f}/{_d9_arr[_bi]:.0f}・{kd_state_arr[_bi]})"
+                    _r5_v = float(_ret5d_arr[_bi])
+                    _r5_suffix = f"｜5日{_r5_v:+.1f}%" if _r5_v >= RET_5D_APPEND_MIN_PCT else ""
+                    _base_box_tags[_bi] = f"{_base_box_tags[_bi]}｜布林{_bb_icon}{_bbr_v:+.1f}({bb_state_arr[_bi]})｜KD({_k9_arr[_bi]:.0f}/{_d9_arr[_bi]:.0f}・{kd_state_arr[_bi]}){_r5_suffix}"
             self.df['Box_Structure_Tag'] = _base_box_tags
 
         self.df = self.df.copy()
@@ -1489,6 +1584,8 @@ class KaiserTradeEngine:
         self._floor_buy_arr = floor_buy_flags
         self._floor_line_arr = _floor_line_np
         self._ma20_ep_arr = _ma20_np_ep
+        self.df['Ret_5D_Pct'] = np.round(_ret5d_arr, 2)
+        self._ret5d_arr = _ret5d_arr
 
     def _prepare_weekly_indicators(self):
         """合成週K線數據並計算週線趨勢"""
@@ -2237,11 +2334,12 @@ class KaiserTradeEngine:
                     _t_lt_i = _t_sh_i / 1000.0 if abs(_t_sh_i) > 2000 else _t_sh_i
                     _day_pct_i = ((self._c[i] - self._c[i - 1]) / self._c[i - 1] * 100.0) if (i > 0 and self._c[i - 1] > 0) else 0.0
                     _bias60_i = ((self._c[i] - self._ma60[i]) / self._ma60[i] * 100.0) if self._ma60[i] > 0 else 0.0
-                    # 🌟 v12.7 修正案E【健康主升段豁免高檔箱頂82分死鎖】：230筆實證主升段T+5勝率80%(觸損20%)；沿5MA推升原本就處近40日高區，凡季線之上、乖離<=18%、法人未賣超且無威科夫派發者豁免82分鎖並補權至125分
+                    # 🌟 v12.7/v12.8 修正案E【健康主升段豁免高檔箱頂82分死鎖 + P0 藥華藥/信邦條款】：凡季線之上、季線5日斜率>=-0.05(非下彎)、乖離<=18%、法人未賣超且無威科夫派發者豁免82分鎖並補權至125分
                     _is_healthy_main_up_i = False
                     if sig_i == '主升段多頭排列':
                         _no_wy_dist_i = (not bool(self._wy_utad_arr[i])) and (not bool(self._wy_effort_div_arr[i])) and (not bool(self._wy_sow_lpsy_arr[i]))
-                        if (self._c[i] > self._ma60[i]) and (_bias60_i <= 18.0) and ((_f_lt_i + _t_lt_i) >= 0.0 or self._t_cont_arr[i] >= 1) and _no_wy_dist_i:
+                        _ma60_slope_ok_i = (float(self._ma60_slope[i]) >= MAIN_UPTREND_MIN_MA60_SLOPE)
+                        if (self._c[i] > self._ma60[i]) and _ma60_slope_ok_i and (_bias60_i <= 18.0) and ((_f_lt_i + _t_lt_i) >= 0.0 or self._t_cont_arr[i] >= 1) and _no_wy_dist_i:
                             _is_healthy_main_up_i = True
                             # 若因高檔箱頂被扣過20分，先補回並給予健康主升段加權，封頂125分
                             _box_refund_i = 20 if bool(self._high_stag_arr[i]) else 0
@@ -2646,6 +2744,29 @@ class KaiserTradeEngine:
                 else:
                     if "[🔋蓄力觀察池]" not in t_mode_tag:
                         t_mode_tag = f"[🔋蓄力觀察池] {t_mode_tag}"
+
+                # 🌟 v12.8 [P1] 自動估算「盤前預期回測甜價帶」錨點（限 [🎯B-1優先池] 與 [🔋蓄力觀察池]，嚴守兩刀切不給純動能接刀）
+                if _is_b1_pool_v127 or (not _is_pure_mom_v127):
+                    _est_poc_day_i = float(self._o[i] * 0.35 + self._c[i] * 0.45 + (self._h[i] + self._l[i]) * 0.10)
+                    _rpoc40_b1_i = float(self._range_poc_40d_arr[i]) if hasattr(self, '_range_poc_40d_arr') else 0.0
+                    _sz_lo, _sz_hi = _compute_b1_sweet_zone(
+                        close_p=float(self._c[i]),
+                        ma5_p=float(self._ma5[i]),
+                        mvwap20_p=float(self._mvwap20[i]),
+                        poc_day_p=_est_poc_day_i,
+                        poc_40d_p=_rpoc40_b1_i,
+                        bar_low_p=float(self._l[i]),
+                        bar_open_p=float(self._o[i]),
+                    )
+                    if _sz_lo > 0 and _sz_hi > _sz_lo and "🎯建議B-1甜價帶" not in strat:
+                        strat += f" 🎯建議B-1甜價帶：{_sz_lo:.2f}~{_sz_hi:.2f}"
+
+            # 🌟 v12.8 [P1] 5日累計漲幅過熱(>=20%)或極端布林(BB>=+9.0)快閃禁留倉標記（對齊哨兵升級#6）
+            if sc > 0:
+                _r5_strat = float(self._ret5d_arr[i]) if hasattr(self, '_ret5d_arr') else 0.0
+                _bbr_strat = float(self._bb_rank_arr[i]) if hasattr(self, '_bb_rank_arr') else 0.0
+                if (_bbr_strat >= BB_RANK_OVERHEAT_FLASH_MIN or _r5_strat >= RET_5D_OVERHEAT_FLASH_PCT) and "高檔過熱・限極短快閃勿留倉" not in strat:
+                    strat += f" 🔥【高檔過熱・限極短快閃勿留倉】(5日{_r5_strat:+.1f}%・布林{_bbr_strat:+.1f})"
 
             trade_mode_tags[i] = t_mode_tag
             is_dt_ready_flags[i] = dt_ready
